@@ -1,5 +1,25 @@
 # Handover
 
+## Start here next session
+State at the end of 2026-11-15: the game runs (`npm run dev`, then http://localhost:5173). You can run around the Bretxa Reial square with a stand-in capsule hero. No combat yet. All work is committed.
+
+The owner's next job is the 3D step (Meshy, image to 3D). All 25 concept pictures are in `assets-src/concepts/` (this folder is on disk in the project but not in git, so do not delete it).
+
+Do in this order, and stop after step 1 to check the result in the game before spending more credits:
+1. `segador.png` -> image to 3D -> add skeleton (rig) -> add animations (idle, run, a few melee attacks, hit reaction, death) -> download as GLB -> save as `assets-src/models/segador.glb`.
+2. One house, e.g. `house_merchant_b.png` -> image to 3D -> GLB -> `assets-src/models/house_merchant.glb`. This tests whether generated buildings look good in the game.
+3. If both look good: `bourbon_infantryman.png` (rigged and animated like the hero), then weapons (`sickle`, `scythe`, `musket_1710`, `bayonet`), then wall pieces, tower, rubble, houses, props, then the defenders.
+
+Pictures that should be regenerated before the 3D step, because the pose will confuse the skeleton step:
+- `miquelet_revised.png`: he is holding a musket and a sword and stands turned. Needs empty hands, facing front, arms slightly out. The older `miquelet.png` has the right pose but looks like the hero's twin.
+- `city_regiment_soldier.png`: stands turned with arms down. Regenerate facing front with arms slightly out.
+
+Duplicates to choose between (keep the one the owner prefers): `wall_intact_a/b`, `house_merchant_a/b`, `house_artisan_a/b`, `house_damaged_a/b`. `musket_with_bayonet.png` is a spare; use `musket_1710.png` + `bayonet.png`.
+
+Then Claude's next jobs: load the Segador GLB in place of the capsule (step 3 of the build list), replace code-built buildings with the generated pieces, then combat (steps 5 onward).
+
+Open idea, not decided: automate picture -> 3D from here using the OpenAI and Meshy APIs (owner would create keys and put them in a `.env` file). The owner asked about it but did not answer the offer.
+
 ## Decided (2026-11-15)
 - Setting: 1714 siege of Barcelona. Historically realistic in setting, uniforms, weapons and place.
 - Camera: behind and above the hero, a few metres back (third-person action-adventure). Not top-down, not tight over-the-shoulder.
