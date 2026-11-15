@@ -161,7 +161,7 @@ export async function createArena(scene) {
           add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx - 0.68, y, 0.07, detail);
           add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx + 0.68, y, 0.07, detail);
         }
-        if (f === 0) {
+        if (f === 0 && rand() < 0.35) {
           // Balcony: stone slab and an iron rail.
           const by = y - tall / 2;
           add(new THREE.BoxGeometry(1.5, 0.1, 0.6), mat.wall, wx, by - 0.05, 0.3, { parent: g });
@@ -180,7 +180,7 @@ export async function createArena(scene) {
 
   const sideStart = wallZ + a.wallThickness / 2 + 0.2;
   const backZ = a.depth / 2;
-  for (const side of [-1, 1]) {
+  for (const side of [-1]) { // houses on the west side only; the convent stands on the east
     let z = sideStart;
     while (z < backZ + 7) {
       const len = 4.6 + rand() * 2.4;
@@ -219,20 +219,135 @@ export async function createArena(scene) {
     beam.rotation.set(0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.3);
   }
 
-  // A Gothic bell tower over the rooftops, deeper in the city.
-  const towerMat = surfaceMaterial(surf.wall, { color: 0xcabca0, repeat: [6, 10] });
-  const tower = new THREE.Group();
-  tower.position.set(-36, 0, 14);
-  scene.add(tower);
-  add(new THREE.CylinderGeometry(3.4, 3.6, 32, 8), towerMat, 0, 16, 0, { parent: tower });
-  add(new THREE.CylinderGeometry(3.7, 3.7, 0.5, 8), towerMat, 0, 32.2, 0, { parent: tower });
-  add(new THREE.CylinderGeometry(2.7, 2.9, 8, 8), towerMat, 0, 36.4, 0, { parent: tower });
-  add(new THREE.CylinderGeometry(3.0, 3.0, 0.4, 8), towerMat, 0, 40.5, 0, { parent: tower });
-  for (let i = 0; i < 8; i++) {
-    const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
-    const opening = add(new THREE.BoxGeometry(1.0, 3.6, 0.3), mat.dark,
-      Math.sin(angle) * 2.65, 36.6, Math.cos(angle) * 2.65, { parent: tower, cast: false });
-    opening.rotation.y = angle;
+  // --- The convent of Santa Clara, on the east side -------------------------
+  // Laid out from the Born museum's scale model of Barcelona in 1700: a church
+  // with a slender bell tower, a long convent wing running up to the city wall,
+  // and a walled garden. All of it was demolished after 1714.
+  const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
+  const roofFine = surfaceMaterial(surf.roof, { repeat: [0.4, 0.4] });
+  const paleStone = new THREE.MeshStandardMaterial({ color: 0xcfc4ac, roughness: 0.9 });
+  const eastX = a.width / 2;
+  const faceEast = -Math.PI / 2; // turns a building so its front looks west, onto the square
+
+  function placed(x, z, turn) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = turn;
+    scene.add(g);
+    return g;
+  }
+  function octagon(parent, radius, height, x, y, z, material) {
+    return add(new THREE.CylinderGeometry(radius, radius, height, 8), material, x, y, z, { parent });
+  }
+
+  // Church: gabled stone front with a pointed doorway and a rose window.
+  {
+    const wide = 13, tall = 15, long = 30;
+    const g = placed(eastX, 2, faceEast);
+    makeSolid(add(boxGeometry(wide, tall, long), mat.wall, 0, tall / 2, -long / 2, { parent: g }));
+    const gable = new THREE.Shape([new THREE.Vector2(-wide / 2 - 0.3, 0), new THREE.Vector2(wide / 2 + 0.3, 0), new THREE.Vector2(0, 3.6)]);
+    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: long + 0.3, bevelEnabled: false }), [stoneFine, roofFine]);
+    roof.position.set(0, tall, -long);
+    roof.castShadow = true;
+    g.add(roof);
+    for (const side of [-1, 1]) {
+      add(boxGeometry(1.2, tall, 1.3), mat.wall, side * (wide / 2 - 0.2), tall / 2, 0.4, { parent: g });
+      for (let i = 1; i <= 4; i++) add(boxGeometry(1.0, tall * 0.8, 1.6), mat.wall, side * (wide / 2 + 0.6), tall * 0.4, -i * 6, { parent: g });
+    }
+    const arch = (wd, h, peak) => new THREE.ShapeGeometry(new THREE.Shape([
+      new THREE.Vector2(-wd / 2, 0), new THREE.Vector2(wd / 2, 0), new THREE.Vector2(wd / 2, h),
+      new THREE.Vector2(wd * 0.28, h + peak * 0.7), new THREE.Vector2(0, h + peak),
+      new THREE.Vector2(-wd * 0.28, h + peak * 0.7), new THREE.Vector2(-wd / 2, h),
+    ]));
+    add(arch(3.6, 3.6, 2.6), paleStone, 0, 0, 0.03, { parent: g, cast: false });
+    add(arch(2.4, 3.0, 2.0), mat.wood, 0, 0, 0.06, { parent: g, cast: false });
+    add(new THREE.RingGeometry(1.5, 2.0, 24), paleStone, 0, 10.6, 0.04, { parent: g, cast: false });
+    add(new THREE.CircleGeometry(1.5, 24), mat.dark, 0, 10.6, 0.03, { parent: g, cast: false });
+    for (let i = 0; i < 8; i++) {
+      const spoke = add(new THREE.BoxGeometry(0.1, 3.0, 0.05), paleStone, 0, 10.6, 0.06, { parent: g, cast: false });
+      spoke.rotation.z = (i / 8) * Math.PI;
+    }
+    // Slender eight-sided bell tower at one corner of the front.
+    const tx = wide / 2 + 1.4;
+    makeSolid(octagon(g, 1.8, 26, tx, 13, -2.2, mat.wall));
+    octagon(g, 2.0, 0.4, tx, 26.2, -2.2, paleStone);
+    octagon(g, 1.45, 5, tx, 28.9, -2.2, mat.wall);
+    octagon(g, 1.65, 0.35, tx, 31.5, -2.2, paleStone);
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+      const opening = add(new THREE.BoxGeometry(0.6, 2.6, 0.2), mat.dark,
+        tx + Math.sin(angle) * 1.38, 28.9, -2.2 + Math.cos(angle) * 1.38, { parent: g, cast: false });
+      opening.rotation.y = angle;
+    }
+  }
+
+  // Convent wing: long, plain and closed, from the church up to the city wall.
+  {
+    const from = wallZ + a.wallThickness / 2;
+    const to = 2 - 6.5 - 1.2;
+    const len = to - from;
+    const g = placed(eastX, (from + to) / 2, faceEast);
+    const tall = 9.5;
+    makeSolid(add(boxGeometry(len, tall, 11, 4), mat.plaster[1], 0, tall / 2, -5.5, { parent: g }));
+    add(boxGeometry(len, 3.6, 0.3, 2.2), mat.wall, 0, 1.8, 0.02, { parent: g, cast: false });
+    for (let x = -len / 2 + 1.2; x < len / 2; x += 2.3) {
+      add(new THREE.BoxGeometry(0.5, 0.95, 0.1), mat.dark, x, 7.2, 0.03, { parent: g, cast: false });
+    }
+    for (let x = -len / 2 + 0.6; x < len / 2; x += 3.9) {
+      add(boxGeometry(0.8, 6.2, 0.9, 2.2), mat.wall, x, 3.1, 0.4, { parent: g });
+    }
+    add(new THREE.BoxGeometry(2.2, 2.4, 0.12), mat.wood, 1.5, 1.2, 0.2, { parent: g, cast: false });
+    add(new THREE.CircleGeometry(1.1, 16, 0, Math.PI), mat.wood, 1.5, 2.4, 0.26, { parent: g, cast: false });
+    const roof = add(boxGeometry(len + 0.2, 0.25, 12.3, 1.6), mat.roof, 0, tall + 0.45, -5.5 + 0.35, { parent: g });
+    roof.rotation.x = 0.13;
+  }
+
+  // Garden wall with cypresses behind it, south of the church.
+  {
+    const from = 2 + 6.5 + 1.2;
+    const to = backZ + 8;
+    const len = to - from;
+    const g = placed(eastX, (from + to) / 2, faceEast);
+    makeSolid(add(boxGeometry(len, 4.6, 0.9), mat.wall, 0, 2.3, -0.45, { parent: g }));
+    const coping = add(boxGeometry(len + 0.1, 0.2, 1.4, 1.6), mat.roof, 0, 4.75, -0.45, { parent: g });
+    coping.rotation.x = 0.12;
+    const cypress = new THREE.MeshStandardMaterial({ color: 0x0f1a12, roughness: 1 });
+    for (let x = -len / 2 + 1.5; x < len / 2 - 6; x += 2.4 + rand() * 1.5) {
+      const h = 7 + rand() * 3.5;
+      add(new THREE.ConeGeometry(0.85, h, 9), cypress, x, 1 + h / 2, -3 - rand() * 2.5, { parent: g });
+    }
+  }
+
+  // --- Landmarks ---------------------------------------------------------------
+  // The tall square battlemented tower beside the wall, as drawn in the siege
+  // engravings (it rises behind the houses in the north-west corner).
+  {
+    const g = placed(-a.width / 2 - 6, wallZ + 2, 0);
+    const size = 7, tall = 25;
+    add(boxGeometry(size, tall, size), mat.wall, 0, tall / 2, 0, { parent: g });
+    add(boxGeometry(size + 0.6, 0.5, size + 0.6), mat.wall, 0, tall, 0, { parent: g });
+    for (let i = 0; i < 4; i++) {
+      for (const e of [-1, 1]) {
+        const o = -size / 2 + 0.75 + i * ((size - 1.5) / 3);
+        add(boxGeometry(1.1, 1.2, 0.6), mat.wall, o, tall + 0.85, e * (size / 2), { parent: g, cast: false });
+        add(boxGeometry(0.6, 1.2, 1.1), mat.wall, e * (size / 2), tall + 0.85, o, { parent: g, cast: false });
+      }
+    }
+  }
+
+  // Santa Maria del Mar on the skyline to the south-west: a high plain nave
+  // between two slender eight-sided towers, shaped after the museum model.
+  {
+    const towerMat = surfaceMaterial(surf.wall, { color: 0xcabca0, repeat: [5, 12] });
+    const g = placed(-34, 44, 0.5);
+    add(boxGeometry(16, 27, 40, 5), mat.wall, 0, 13.5, -22, { parent: g });
+    for (const side of [-1, 1]) {
+      octagon(g, 2.1, 40, side * 9.5, 20, 0, towerMat);
+      octagon(g, 2.3, 0.5, side * 9.5, 40.2, 0, towerMat);
+      octagon(g, 1.6, 7, side * 9.5, 44, 0, towerMat);
+      octagon(g, 1.8, 0.4, side * 9.5, 47.6, 0, towerMat);
+      octagon(g, 1.1, 3, side * 9.5, 49.3, 0, towerMat);
+    }
   }
 
   // Invisible limits so the hero cannot wander off into the fog beyond the wall.
