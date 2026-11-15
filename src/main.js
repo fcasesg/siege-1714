@@ -1,0 +1,55 @@
+import * as THREE from 'three';
+import { config } from './config.js';
+import { createInput } from './input.js';
+import { createFollowCamera } from './camera.js';
+import { createHero } from './hero.js';
+import { createArena } from './arena.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+createArena(scene);
+const hero = createHero(scene);
+const rig = createFollowCamera();
+rig.snapTo(hero.position);
+const input = createInput(renderer.domElement);
+
+window.addEventListener('resize', () => {
+  rig.camera.aspect = window.innerWidth / window.innerHeight;
+  rig.camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// Frame-rate counter, refreshed twice a second.
+const fpsEl = document.getElementById('fps');
+let frames = 0;
+let fpsTimer = 0;
+
+const clock = new THREE.Clock();
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
+
+  hero.update(dt, input, rig.yaw);
+  rig.update(dt, input, hero.position);
+  input.endFrame();
+  renderer.render(scene, rig.camera);
+
+  frames++;
+  fpsTimer += dt;
+  if (fpsTimer >= 0.5) {
+    fpsEl.textContent = `${Math.round(frames / fpsTimer)} fps`;
+    frames = 0;
+    fpsTimer = 0;
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+
+// Handy for debugging from the browser console.
+window.game = { scene, hero, rig, config };

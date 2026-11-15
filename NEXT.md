@@ -27,6 +27,8 @@
 ## Current task: first battle, the Santa Clara breach, 11 Sept 1714
 Full plan with risks: /Users/fcases/.claude/plans/read-next-md-challenge-the-lazy-sunset.md
 
+How to run: `npm run dev`, then open http://localhost:5173
+
 Controls (default, owner may change)
 - Mouse turns the camera (click to capture the pointer, Esc to release).
 - WASD moves relative to the camera.
@@ -34,9 +36,9 @@ Controls (default, owner may change)
 
 Build steps (tick as done)
 - [x] 0. Rewrite the notes
-- [ ] 1. Choose and download the characters, add CREDITS.md
-- [ ] 2. Empty stage: project setup, ground, sky, frame-rate counter
-- [ ] 3. Hero in the world: body, idle and run, third-person camera
+- [ ] 1. Choose and download the characters, add CREDITS.md (packs chosen: Quaternius Universal Base Characters, Modular Character Outfits - Fantasy, Universal Animation Library 1 and 2, all free Standard versions from itch.io; the store blocks scripted downloads, so the owner clicks them into assets-src/)
+- [x] 2. Empty stage: project setup, ground, sky, frame-rate counter
+- [ ] 3. Hero in the world: body, idle and run, third-person camera (camera and WASD done with a stand-in capsule; real body waits for the downloads)
 - [ ] 4. The breach, dark (owner look check before combat)
 - [ ] 5. Sickle combo on one standing soldier
 - [ ] 6. Feel pack + tuning panel
