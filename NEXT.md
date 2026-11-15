@@ -8,7 +8,8 @@
 - Dropped: medieval, Almogavers, fighting Moors.
 
 ## Open
-- Hero: candidate = fictional Miquelet runner between Villarroel (inside) and Moragues (outside). Not confirmed.
+- Hero: candidate = fictional Miquelet runner between the city (Villarroel, Casanova) and the army outside under the Marquis of Poal (base: Cardona; Moragues and Bac de Roda fought under/alongside him). Not confirmed.
+- Research notes (2026-11-15, Wikipedia level): Moragues was never inside Barcelona during the siege. Guerrillas in Vic/Lluçanès pulled Bourbon troops away and opened connections between city and interior. Sea blockade was weak; Mallorca convoys got through; one was expected the afternoon of 11 Sept. No named couriers found, so the runner is plausible but fictional.
 - Tech stack not chosen.
 
 ## Next task
