@@ -5,9 +5,23 @@ export const config = {
     maxPixelRatio: 1.5, // caps sharpness on high-resolution screens to keep the frame rate up
   },
   world: {
-    fogColor: 0x18202c, // cold pre-dawn blue-black
-    fogDensity: 0.022, // higher = thicker fog, shorter view distance
-    groundSize: 120,
+    fogColor: 0x141b26, // cold pre-dawn blue-black
+    fogDensity: 0.028, // higher = thicker fog, shorter view distance
+    groundSize: 160,
+  },
+  arena: {
+    width: 26, // open ground between the two rows of houses
+    depth: 40, // from the city wall back to the barricade
+    breachWidth: 9, // the gap blown in the wall
+    wallHeight: 9,
+    wallThickness: 3.5,
+    skyLight: 1.9, // soft cold light from everywhere
+    dawnLight: 2.2, // low cold light from beyond the wall; casts the long shadows
+  },
+  fire: {
+    color: 0xff9448,
+    intensity: 60, // brightness of the firelight
+    reach: 26, // how far firelight carries
   },
   camera: {
     fov: 55, // field of view in degrees

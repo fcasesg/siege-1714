@@ -36,7 +36,7 @@ export function createHero(scene) {
     group,
     position: group.position,
     facing: 0, // which way he faces, as an angle
-    update(dt, input, cameraYaw) {
+    update(dt, input, cameraYaw, colliders = []) {
       const move = input.moveAxis();
       if (!move.active) return;
       // Turn the key direction into a world direction, relative to the camera.
@@ -46,6 +46,29 @@ export function createHero(scene) {
       const dz = -move.x * sin - move.y * cos;
       hero.position.x += dx * config.hero.runSpeed * dt;
       hero.position.z += dz * config.hero.runSpeed * dt;
+
+      // Push the hero back out of anything solid.
+      const r = config.hero.radius;
+      for (const box of colliders) {
+        const nx = Math.max(box.minX, Math.min(hero.position.x, box.maxX));
+        const nz = Math.max(box.minZ, Math.min(hero.position.z, box.maxZ));
+        let ox = hero.position.x - nx;
+        let oz = hero.position.z - nz;
+        const d = Math.hypot(ox, oz);
+        if (d >= r) continue;
+        if (d > 1e-6) {
+          hero.position.x = nx + (ox / d) * r;
+          hero.position.z = nz + (oz / d) * r;
+        } else {
+          // Centre is inside the box: leave by the nearest side.
+          const exits = [
+            [hero.position.x - box.minX, -1, 0], [box.maxX - hero.position.x, 1, 0],
+            [hero.position.z - box.minZ, 0, -1], [box.maxZ - hero.position.z, 0, 1],
+          ].sort((p, q) => p[0] - q[0])[0];
+          hero.position.x += exits[1] * (exits[0] + r);
+          hero.position.z += exits[2] * (exits[0] + r);
+        }
+      }
 
       // Turn smoothly toward the direction of travel.
       const want = Math.atan2(-dx, -dz);

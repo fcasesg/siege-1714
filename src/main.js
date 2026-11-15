@@ -14,8 +14,9 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-createArena(scene);
+const arena = createArena(scene);
 const hero = createHero(scene);
+hero.position.copy(arena.heroStart);
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
@@ -32,11 +33,14 @@ let frames = 0;
 let fpsTimer = 0;
 
 const clock = new THREE.Clock();
+let elapsed = 0;
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
-  hero.update(dt, input, rig.yaw);
-  rig.update(dt, input, hero.position);
+  elapsed += dt;
+  hero.update(dt, input, rig.yaw, arena.colliders);
+  rig.update(dt, input, hero.position, arena.occluders);
+  arena.update(dt, elapsed);
   input.endFrame();
   renderer.render(scene, rig.camera);
 
@@ -52,4 +56,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config };
+window.game = { scene, hero, rig, config, arena, renderer };

@@ -36,10 +36,10 @@ Controls (default, owner may change)
 
 Build steps (tick as done)
 - [x] 0. Rewrite the notes
-- [ ] 1. Choose and download the characters, add CREDITS.md (packs chosen: Quaternius Universal Base Characters, Modular Character Outfits - Fantasy, Universal Animation Library 1 and 2, all free Standard versions from itch.io; the store blocks scripted downloads, so the owner clicks them into assets-src/)
+- [ ] 1. Characters. Owner rejected the free Quaternius packs (look too stylised). New route: owner generates one clean front-view concept picture per character with an image generator (prompts given in chat, based on the owner's reference paintings and uniform notes), runs it through an AI image-to-3D tool (start with Meshy; compare Tripo and Rodin), downloads a rigged, animated GLB into assets-src/. Test the hero end to end first. Weapons are made by code. Needed now: Segador, Bourbon line infantryman (off-white coat, red cuffs, black tricorn, white cockade). Later: Coronela defender as an ally (blue coat, red cuffs/breeches/stockings, yellow-red cockade).
 - [x] 2. Empty stage: project setup, ground, sky, frame-rate counter
 - [ ] 3. Hero in the world: body, idle and run, third-person camera (camera and WASD done with a stand-in capsule; real body waits for the downloads)
-- [ ] 4. The breach, dark (owner look check before combat)
+- [x] 4. The breach, dark: wall with gap, rubble, house fronts, barricade, two fires, dawn sky, walls block hero and camera. Waiting for the owner's look check.
 - [ ] 5. Sickle combo on one standing soldier
 - [ ] 6. Feel pack + tuning panel
 - [ ] 7. Dodge and scythe sweep
