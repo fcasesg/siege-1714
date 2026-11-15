@@ -12,7 +12,7 @@ export const config = {
   arena: {
     width: 26, // open ground between the two rows of houses
     depth: 40, // from the city wall back to the barricade
-    breachWidth: 14, // the gap blown in the wall
+    breachWidth: 20, // the gap blown in the wall
     wallHeight: 10,
     wallThickness: 3.5,
     skyLight: 2.6, // soft cold light from everywhere

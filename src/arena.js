@@ -318,20 +318,33 @@ export async function createArena(scene) {
     }
   }
 
-  // --- Landmarks ---------------------------------------------------------------
-  // The tall square battlemented tower beside the wall, as drawn in the siege
-  // engravings (it rises behind the houses in the north-west corner).
+  // --- The Bretxa Reial ---------------------------------------------------------
+  // The main breach, in the stretch of wall between the Santa Clara and Portal Nou
+  // bastions. The bombardment brought down the wall and the tower of Sant Joan.
+  // Low stumps of wall are all that is left across the gap.
+  for (let x = -gap + 1; x < gap - 1; x += 1.3 + rand() * 0.8) {
+    if (Math.abs(x) < 4) continue; // the way through
+    const h = (0.4 + rand() * 2.4) * (0.35 + Math.abs(x) / gap);
+    const stump = add(boxGeometry(1.2 + rand() * 0.8, h, a.wallThickness * (0.5 + rand() * 0.5)), mat.wall,
+      x, h / 2, wallZ + (rand() - 0.5) * 1.2);
+    stump.rotation.set((rand() - 0.5) * 0.12, (rand() - 0.5) * 0.4, (rand() - 0.5) * 0.12);
+    makeSolid(stump, h > 1.1);
+  }
+  // The ruin of the tower of Sant Joan at the west edge of the breach: a broken
+  // square stump, higher at the back, with its fallen stone at its foot.
   {
-    const g = placed(-a.width / 2 - 6, wallZ + 2, 0);
-    const size = 7, tall = 25;
-    add(boxGeometry(size, tall, size), mat.wall, 0, tall / 2, 0, { parent: g });
-    add(boxGeometry(size + 0.6, 0.5, size + 0.6), mat.wall, 0, tall, 0, { parent: g });
-    for (let i = 0; i < 4; i++) {
-      for (const e of [-1, 1]) {
-        const o = -size / 2 + 0.75 + i * ((size - 1.5) / 3);
-        add(boxGeometry(1.1, 1.2, 0.6), mat.wall, o, tall + 0.85, e * (size / 2), { parent: g, cast: false });
-        add(boxGeometry(0.6, 1.2, 1.1), mat.wall, e * (size / 2), tall + 0.85, o, { parent: g, cast: false });
-      }
+    const g = placed(-gap - 3.2, wallZ - 1.6, 0);
+    const size = 7;
+    const heights = [[-1, -1, 15], [1, -1, 12], [-1, 1, 10.5], [1, 1, 6]];
+    for (const [qx, qz, h] of heights) {
+      const part = add(boxGeometry(size / 2, h, size / 2), mat.wall, (qx * size) / 4, h / 2, (qz * size) / 4, { parent: g });
+      makeSolid(part);
+    }
+    for (let i = 0; i < 9; i++) {
+      const sz = 0.7 + rand() * 1.1;
+      const block = add(boxGeometry(sz * 1.4, sz * 0.8, sz), mat.wall, 3 + rand() * 5, sz * 0.3, 2 + rand() * 5, { parent: g });
+      block.rotation.set((rand() - 0.5) * 0.5, rand() * 3, (rand() - 0.5) * 0.5);
+      makeSolid(block, sz > 1.2);
     }
   }
 
@@ -369,7 +382,7 @@ export async function createArena(scene) {
 
   // --- Fires ---------------------------------------------------------------
   const fires = [
-    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 4.5), 1.3, true, mat.wood, rand),
+    createFire(scene, new THREE.Vector3(gap - 4, 0, wallZ + 6), 1.3, true, mat.wood, rand),
     createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, mat.wood, rand),
   ];
 
