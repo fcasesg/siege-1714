@@ -180,7 +180,7 @@ export async function createArena(scene) {
 
   const sideStart = wallZ + a.wallThickness / 2 + 0.2;
   const backZ = a.depth / 2;
-  for (const side of [-1]) { // houses on the west side only; the convent stands on the east
+  for (const side of [-1, 1]) {
     let z = sideStart;
     while (z < backZ + 7) {
       const len = 4.6 + rand() * 2.4;
@@ -219,10 +219,7 @@ export async function createArena(scene) {
     beam.rotation.set(0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.3);
   }
 
-  // --- The convent of Santa Clara, on the east side -------------------------
-  // Laid out from the Born museum's scale model of Barcelona in 1700: a church
-  // with a slender bell tower, a long convent wing running up to the city wall,
-  // and a walled garden. All of it was demolished after 1714.
+  // Helpers for larger structures.
   const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
   const roofFine = surfaceMaterial(surf.roof, { repeat: [0.4, 0.4] });
   const paleStone = new THREE.MeshStandardMaterial({ color: 0xcfc4ac, roughness: 0.9 });
@@ -238,84 +235,6 @@ export async function createArena(scene) {
   }
   function octagon(parent, radius, height, x, y, z, material) {
     return add(new THREE.CylinderGeometry(radius, radius, height, 8), material, x, y, z, { parent });
-  }
-
-  // Church: gabled stone front with a pointed doorway and a rose window.
-  {
-    const wide = 13, tall = 15, long = 30;
-    const g = placed(eastX, 2, faceEast);
-    makeSolid(add(boxGeometry(wide, tall, long), mat.wall, 0, tall / 2, -long / 2, { parent: g }));
-    const gable = new THREE.Shape([new THREE.Vector2(-wide / 2 - 0.3, 0), new THREE.Vector2(wide / 2 + 0.3, 0), new THREE.Vector2(0, 3.6)]);
-    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: long + 0.3, bevelEnabled: false }), [stoneFine, roofFine]);
-    roof.position.set(0, tall, -long);
-    roof.castShadow = true;
-    g.add(roof);
-    for (const side of [-1, 1]) {
-      add(boxGeometry(1.2, tall, 1.3), mat.wall, side * (wide / 2 - 0.2), tall / 2, 0.4, { parent: g });
-      for (let i = 1; i <= 4; i++) add(boxGeometry(1.0, tall * 0.8, 1.6), mat.wall, side * (wide / 2 + 0.6), tall * 0.4, -i * 6, { parent: g });
-    }
-    const arch = (wd, h, peak) => new THREE.ShapeGeometry(new THREE.Shape([
-      new THREE.Vector2(-wd / 2, 0), new THREE.Vector2(wd / 2, 0), new THREE.Vector2(wd / 2, h),
-      new THREE.Vector2(wd * 0.28, h + peak * 0.7), new THREE.Vector2(0, h + peak),
-      new THREE.Vector2(-wd * 0.28, h + peak * 0.7), new THREE.Vector2(-wd / 2, h),
-    ]));
-    add(arch(3.6, 3.6, 2.6), paleStone, 0, 0, 0.03, { parent: g, cast: false });
-    add(arch(2.4, 3.0, 2.0), mat.wood, 0, 0, 0.06, { parent: g, cast: false });
-    add(new THREE.RingGeometry(1.5, 2.0, 24), paleStone, 0, 10.6, 0.04, { parent: g, cast: false });
-    add(new THREE.CircleGeometry(1.5, 24), mat.dark, 0, 10.6, 0.03, { parent: g, cast: false });
-    for (let i = 0; i < 8; i++) {
-      const spoke = add(new THREE.BoxGeometry(0.1, 3.0, 0.05), paleStone, 0, 10.6, 0.06, { parent: g, cast: false });
-      spoke.rotation.z = (i / 8) * Math.PI;
-    }
-    // Slender eight-sided bell tower at one corner of the front.
-    const tx = wide / 2 + 1.4;
-    makeSolid(octagon(g, 1.8, 26, tx, 13, -2.2, mat.wall));
-    octagon(g, 2.0, 0.4, tx, 26.2, -2.2, paleStone);
-    octagon(g, 1.45, 5, tx, 28.9, -2.2, mat.wall);
-    octagon(g, 1.65, 0.35, tx, 31.5, -2.2, paleStone);
-    for (let i = 0; i < 8; i++) {
-      const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      const opening = add(new THREE.BoxGeometry(0.6, 2.6, 0.2), mat.dark,
-        tx + Math.sin(angle) * 1.38, 28.9, -2.2 + Math.cos(angle) * 1.38, { parent: g, cast: false });
-      opening.rotation.y = angle;
-    }
-  }
-
-  // Convent wing: long, plain and closed, from the church up to the city wall.
-  {
-    const from = wallZ + a.wallThickness / 2;
-    const to = 2 - 6.5 - 1.2;
-    const len = to - from;
-    const g = placed(eastX, (from + to) / 2, faceEast);
-    const tall = 9.5;
-    makeSolid(add(boxGeometry(len, tall, 11, 4), mat.plaster[1], 0, tall / 2, -5.5, { parent: g }));
-    add(boxGeometry(len, 3.6, 0.3, 2.2), mat.wall, 0, 1.8, 0.02, { parent: g, cast: false });
-    for (let x = -len / 2 + 1.2; x < len / 2; x += 2.3) {
-      add(new THREE.BoxGeometry(0.5, 0.95, 0.1), mat.dark, x, 7.2, 0.03, { parent: g, cast: false });
-    }
-    for (let x = -len / 2 + 0.6; x < len / 2; x += 3.9) {
-      add(boxGeometry(0.8, 6.2, 0.9, 2.2), mat.wall, x, 3.1, 0.4, { parent: g });
-    }
-    add(new THREE.BoxGeometry(2.2, 2.4, 0.12), mat.wood, 1.5, 1.2, 0.2, { parent: g, cast: false });
-    add(new THREE.CircleGeometry(1.1, 16, 0, Math.PI), mat.wood, 1.5, 2.4, 0.26, { parent: g, cast: false });
-    const roof = add(boxGeometry(len + 0.2, 0.25, 12.3, 1.6), mat.roof, 0, tall + 0.45, -5.5 + 0.35, { parent: g });
-    roof.rotation.x = 0.13;
-  }
-
-  // Garden wall with cypresses behind it, south of the church.
-  {
-    const from = 2 + 6.5 + 1.2;
-    const to = backZ + 8;
-    const len = to - from;
-    const g = placed(eastX, (from + to) / 2, faceEast);
-    makeSolid(add(boxGeometry(len, 4.6, 0.9), mat.wall, 0, 2.3, -0.45, { parent: g }));
-    const coping = add(boxGeometry(len + 0.1, 0.2, 1.4, 1.6), mat.roof, 0, 4.75, -0.45, { parent: g });
-    coping.rotation.x = 0.12;
-    const cypress = new THREE.MeshStandardMaterial({ color: 0x0f1a12, roughness: 1 });
-    for (let x = -len / 2 + 1.5; x < len / 2 - 6; x += 2.4 + rand() * 1.5) {
-      const h = 7 + rand() * 3.5;
-      add(new THREE.ConeGeometry(0.85, h, 9), cypress, x, 1 + h / 2, -3 - rand() * 2.5, { parent: g });
-    }
   }
 
   // --- The Bretxa Reial ---------------------------------------------------------
