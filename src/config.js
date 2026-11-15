@@ -6,21 +6,21 @@ export const config = {
   },
   world: {
     fogColor: 0x141b26, // cold pre-dawn blue-black
-    fogDensity: 0.028, // higher = thicker fog, shorter view distance
+    fogDensity: 0.02, // higher = thicker fog, shorter view distance
     groundSize: 160,
   },
   arena: {
     width: 26, // open ground between the two rows of houses
     depth: 40, // from the city wall back to the barricade
     breachWidth: 9, // the gap blown in the wall
-    wallHeight: 9,
+    wallHeight: 10,
     wallThickness: 3.5,
-    skyLight: 1.9, // soft cold light from everywhere
-    dawnLight: 2.2, // low cold light from beyond the wall; casts the long shadows
+    skyLight: 2.6, // soft cold light from everywhere
+    dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },
   fire: {
     color: 0xff9448,
-    intensity: 60, // brightness of the firelight
+    intensity: 90, // brightness of the firelight
     reach: 26, // how far firelight carries
   },
   camera: {

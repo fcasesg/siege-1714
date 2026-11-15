@@ -1,15 +1,17 @@
 import * as THREE from 'three';
 import { config } from './config.js';
-import { stoneTexture, groundTexture, plasterTexture, tiled } from './textures.js';
+import { loadSurfaces, surfaceMaterial, boxGeometry } from './textures.js';
 
-// The Santa Clara breach, seen from inside the city.
-// North (negative z) is the broken city wall; enemies will come through the gap.
-// East and west are house fronts; south is a street barricade.
-export function createArena(scene) {
+// The Santa Clara breach, seen from inside the city: a small square in the old
+// town. North (negative z) is the broken city wall; enemies will come through
+// the gap. Tall narrow houses close the other three sides, with one street
+// leading away at the back, blocked by a barricade.
+export async function createArena(scene) {
   const w = config.world;
   const a = config.arena;
   let seed = 7;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pick = (list) => list[Math.floor(rand() * list.length)];
 
   const colliders = []; // flat boxes the hero cannot walk through
   const occluders = []; // solid things the camera must not pass through
@@ -18,29 +20,39 @@ export function createArena(scene) {
   scene.background = new THREE.Color(w.fogColor);
   addSky(scene);
 
-  const stoneTex = stoneTexture();
-  const plasterTex = plasterTexture();
+  const surf = await loadSurfaces();
+  const mat = {
+    wall: surfaceMaterial(surf.wall, { color: 0xd8ccb4, relief: 1.4 }),
+    ground: surfaceMaterial(surf.ground, { color: 0xb8b0a0, relief: 1.3, repeat: [w.groundSize / 2, w.groundSize / 2] }),
+    roof: surfaceMaterial(surf.roof, { relief: 1.2 }),
+    wood: surfaceMaterial(surf.wood, { color: 0x8a7458 }),
+    rubble: surfaceMaterial(surf.rubble, { color: 0xc8beac, repeat: [0.6, 0.6] }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x070605, roughness: 1 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x15130f, roughness: 0.7, metalness: 0.4 }),
+    // Barcelona plaster colours: ochre, cream, faded rose, sienna.
+    plaster: [0xd9b77a, 0xe2d3b0, 0xcf9f86, 0xc98e5c, 0xd8c79a, 0xbfa88a].map((color) =>
+      surfaceMaterial(surf.plaster, { color, relief: 0.8 })),
+  };
 
-  // A solid block that blocks both the hero and the camera.
-  function solid(wd, h, d, x, z, material, { y = h / 2, rotY = 0, collide = true } = {}) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(wd, h, d), material);
+  // A mesh added to the scene. `solid` things also block the hero and camera.
+  function add(geometry, material, x, y, z, { parent = scene, cast = true, receive = true } = {}) {
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, y, z);
-    mesh.rotation.y = rotY;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    occluders.push(mesh);
-    if (collide) colliders.push({ minX: x - wd / 2, maxX: x + wd / 2, minZ: z - d / 2, maxZ: z + d / 2 });
+    mesh.castShadow = cast;
+    mesh.receiveShadow = receive;
+    parent.add(mesh);
     return mesh;
   }
-  const stoneMat = (rx, ry) =>
-    new THREE.MeshStandardMaterial({ map: tiled(stoneTex, rx, ry), color: 0xa8acb0, roughness: 0.95 });
+  function makeSolid(mesh, collide = true) {
+    occluders.push(mesh);
+    if (!collide) return;
+    mesh.updateWorldMatrix(true, false);
+    const box = new THREE.Box3().setFromObject(mesh);
+    colliders.push({ minX: box.min.x, maxX: box.max.x, minZ: box.min.z, maxZ: box.max.z });
+  }
 
   // Ground.
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(w.groundSize, w.groundSize),
-    new THREE.MeshStandardMaterial({ map: tiled(groundTexture(), 30, 30), color: 0x8a8274, roughness: 1 }),
-  );
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(w.groundSize, w.groundSize), mat.ground);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   scene.add(ground);
@@ -48,121 +60,179 @@ export function createArena(scene) {
   // --- The city wall with its breach -------------------------------------
   const wallZ = -a.depth / 2;
   const gap = a.breachWidth / 2;
-  const wallLen = 40;
+  const wallLen = 44;
   for (const side of [-1, 1]) {
     const cx = side * (gap + wallLen / 2);
-    solid(wallLen, a.wallHeight, a.wallThickness, cx, wallZ, stoneMat(wallLen / 4, a.wallHeight / 4));
+    makeSolid(add(boxGeometry(wallLen, a.wallHeight, a.wallThickness), mat.wall, cx, a.wallHeight / 2, wallZ));
+    // Battlements along the top, missing near the breach.
+    for (let x = gap + 5; x < gap + wallLen; x += 2.6) {
+      add(boxGeometry(1.4, 1.1, 0.7), mat.wall, side * x, a.wallHeight + 0.55, wallZ - a.wallThickness / 2 + 0.35);
+    }
     // Broken, stepped edge where the wall was blown away.
-    for (let i = 0; i < 5; i++) {
-      const h = a.wallHeight * (0.85 - i * 0.16) * (0.85 + rand() * 0.3);
-      const bw = 1.1 + rand() * 0.6;
-      solid(bw, h, a.wallThickness * (0.7 + rand() * 0.4), side * (gap - 0.5 - i * 0.9), wallZ + (rand() - 0.5) * 0.6,
-        stoneMat(0.4, h / 4), { rotY: (rand() - 0.5) * 0.3, collide: i < 2 });
+    for (let i = 0; i < 6; i++) {
+      const h = a.wallHeight * (0.9 - i * 0.15) * (0.85 + rand() * 0.3);
+      const bw = 1.0 + rand() * 0.7;
+      const piece = add(boxGeometry(bw, h, a.wallThickness * (0.6 + rand() * 0.5)), mat.wall,
+        side * (gap - 0.4 - i * 0.8), h / 2, wallZ + (rand() - 0.5) * 0.8);
+      piece.rotation.set((rand() - 0.5) * 0.08, (rand() - 0.5) * 0.35, (rand() - 0.5) * 0.1);
+      makeSolid(piece, i < 2);
     }
   }
 
-  // Rubble spilling out of the breach into the city.
-  const rubbleMat = new THREE.MeshStandardMaterial({ map: tiled(stoneTex, 0.3, 0.3), color: 0x9a948a, roughness: 1 });
-  for (let i = 0; i < 160; i++) {
+  // Rubble spilling out of the breach into the square.
+  for (let i = 0; i < 190; i++) {
     const spread = Math.pow(rand(), 0.7);
     const x = (rand() - 0.5) * (a.breachWidth + 8) * (0.4 + spread);
     const z = wallZ - 3 + spread * 13 * rand() + rand() * 2;
-    let size = 0.15 + Math.pow(rand(), 2) * 0.9;
+    let size = 0.12 + Math.pow(rand(), 2) * 0.9;
     if (Math.abs(x) < 3 && size > 0.5) size = 0.3; // keep a clear path through the middle of the breach
-    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(size, 0), rubbleMat);
-    rock.position.set(x, size * 0.35, z);
+    const rock = add(new THREE.DodecahedronGeometry(size, 0), mat.rubble, x, size * 0.3, z, { cast: size > 0.4 });
     rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-    rock.scale.y = 0.6 + rand() * 0.5;
-    rock.castShadow = size > 0.4;
-    rock.receiveShadow = true;
-    scene.add(rock);
+    rock.scale.y = 0.55 + rand() * 0.5;
     if (size > 0.75) {
       occluders.push(rock);
       colliders.push({ minX: x - size * 0.7, maxX: x + size * 0.7, minZ: z - size * 0.7, maxZ: z + size * 0.7 });
     }
   }
-  // Fallen wall chunks.
-  for (let i = 0; i < 7; i++) {
-    const s = 1 + rand() * 1.2;
+  // Fallen pieces of wall.
+  for (let i = 0; i < 8; i++) {
+    const s = 0.9 + rand() * 1.2;
     const x = (rand() - 0.5) * 22;
     const z = wallZ + 3 + rand() * 7;
-    if (Math.abs(x) < 2.5) continue; // keep the middle of the breach open
-    const chunk = solid(s * 1.4, s * 0.8, s, x, z, stoneMat(0.5, 0.3), { y: s * 0.3, rotY: rand() * 3 });
-    chunk.rotation.z = (rand() - 0.5) * 0.5;
+    if (Math.abs(x) < 2.8) continue;
+    const chunk = add(boxGeometry(s * 1.5, s * 0.8, s), mat.wall, x, s * 0.3, z);
+    chunk.rotation.set((rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.5);
+    makeSolid(chunk);
   }
 
-  // --- House fronts on both sides ------------------------------------------
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a2f26, roughness: 0.9 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0c0a09, roughness: 1 });
-  const woodMat = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.9 });
-  const tints = [0xb8a88c, 0xa89880, 0xc0b49c, 0x9c8c78, 0xb09c84];
-  for (const side of [-1, 1]) {
-    let z = wallZ + a.wallThickness / 2 + 0.5;
-    while (z < a.depth / 2) {
-      const len = 5 + rand() * 3;
-      const h = 6.5 + rand() * 4;
-      const deep = 7;
-      const x = side * (a.width / 2 + deep / 2);
-      const mat = new THREE.MeshStandardMaterial({
-        map: tiled(plasterTex, len / 5, h / 5), color: tints[Math.floor(rand() * tints.length)], roughness: 0.95,
-      });
-      solid(deep, h, len, x, z + len / 2, mat);
+  // --- Houses ----------------------------------------------------------------
+  // Built facing "forward" (towards +z) around their own origin, then turned and
+  // placed. Tall and narrow, stone ground floor with an arched doorway, plaster
+  // above, shuttered windows, balconies, an open gallery under a low tile roof.
+  function house(x, z, turn, len, floors) {
+    const g = new THREE.Group();
+    g.position.set(x, 0, z);
+    g.rotation.y = turn;
+    scene.add(g);
+    const deep = 8;
+    const groundH = 3.3;
+    const floorH = 2.8;
+    const h = groundH + floors * floorH + 0.5;
+    const opts = { parent: g };
+    const detail = { parent: g, cast: false };
 
-      // Pitched roof.
-      const shape = new THREE.Shape([
-        new THREE.Vector2(-deep / 2 - 0.3, 0), new THREE.Vector2(deep / 2 + 0.3, 0), new THREE.Vector2(0, 2.2),
-      ]);
-      const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: len, bevelEnabled: false }), roofMat);
-      roof.position.set(x, h, z);
-      roof.castShadow = true;
-      scene.add(roof);
+    const body = add(boxGeometry(len, h, deep, 4), pick(mat.plaster), 0, h / 2, -deep / 2, opts);
+    makeSolid(body);
+    add(boxGeometry(len, groundH, 0.3, 2.2), mat.wall, 0, groundH / 2, 0.02, detail); // stone ground floor
+    add(boxGeometry(len + 0.1, 0.18, 0.4, 2.2), mat.wall, 0, groundH + 0.05, 0.05, detail); // stone band above it
 
-      // Dark windows and a door on the face that looks onto the square.
-      const faceX = side * (a.width / 2) - side * 0.03;
-      const floors = Math.floor((h - 2.6) / 2.4);
-      for (let f = 0; f < floors; f++) {
-        for (const off of [-len / 4, len / 4]) {
-          const win = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.3, 0.85), darkMat);
-          win.position.set(faceX, 3.6 + f * 2.4, z + len / 2 + off);
-          scene.add(win);
-          if (rand() < 0.6) {
-            const shutter = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.3, 0.42), woodMat);
-            shutter.position.set(faceX - side * 0.06, 3.6 + f * 2.4, z + len / 2 + off + 0.66);
-            scene.add(shutter);
+    // Arched doorway.
+    const doorX = (rand() - 0.5) * (len - 2.6);
+    const doorW = 1.5;
+    const doorH = 2.0;
+    const doorMat = rand() < 0.6 ? mat.wood : mat.dark;
+    add(new THREE.BoxGeometry(doorW, doorH, 0.12), doorMat, doorX, doorH / 2, 0.14, detail);
+    add(new THREE.CircleGeometry(doorW / 2, 14, 0, Math.PI), doorMat, doorX, doorH, 0.2, detail);
+    // A small barred window beside it.
+    const sideX = doorX > 0 ? doorX - 2.1 : doorX + 2.1;
+    if (Math.abs(sideX) < len / 2 - 0.6) add(new THREE.BoxGeometry(0.7, 0.8, 0.1), mat.dark, sideX, 2.0, 0.18, detail);
+
+    // Upper floors.
+    const count = len > 5.6 ? 3 : 2;
+    for (let f = 0; f < floors; f++) {
+      const y = groundH + f * floorH + 1.45;
+      const top = f === floors - 1;
+      if (top) {
+        // Open gallery under the roof: a row of small openings.
+        const n = Math.floor((len - 0.6) / 1.05);
+        for (let i = 0; i < n; i++) {
+          add(new THREE.BoxGeometry(0.62, 1.0, 0.1), mat.dark, -((n - 1) * 1.05) / 2 + i * 1.05, y - 0.1, 0.03, detail);
+        }
+        continue;
+      }
+      for (let i = 0; i < count; i++) {
+        const wx = -len / 2 + (len / count) * (i + 0.5);
+        const tall = f === 0 ? 2.0 : 1.6;
+        add(new THREE.BoxGeometry(0.9, tall, 0.1), mat.dark, wx, y, 0.03, detail);
+        const closed = rand() < 0.3;
+        if (closed) {
+          add(new THREE.BoxGeometry(0.9, tall, 0.06), mat.wood, wx, y, 0.07, detail);
+        } else if (rand() < 0.7) {
+          add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx - 0.68, y, 0.07, detail);
+          add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx + 0.68, y, 0.07, detail);
+        }
+        if (f === 0) {
+          // Balcony: stone slab and an iron rail.
+          const by = y - tall / 2;
+          add(new THREE.BoxGeometry(1.5, 0.1, 0.6), mat.wall, wx, by - 0.05, 0.3, { parent: g });
+          add(new THREE.BoxGeometry(1.5, 0.04, 0.04), mat.iron, wx, by + 0.9, 0.58, detail);
+          for (let b = 0; b <= 6; b++) {
+            add(new THREE.BoxGeometry(0.03, 0.9, 0.03), mat.iron, wx - 0.72 + b * 0.24, by + 0.45, 0.58, detail);
           }
         }
       }
-      const door = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.2, 1.2), woodMat);
-      door.position.set(faceX, 1.1, z + len / 2 + (rand() - 0.5) * (len / 3));
-      scene.add(door);
+    }
 
+    // Low terracotta roof sloping towards the street, with overhanging eaves.
+    const roof = add(boxGeometry(len + 0.2, 0.25, deep + 1.3, 1.6), mat.roof, 0, h + 0.45, -deep / 2 + 0.35, opts);
+    roof.rotation.x = 0.13;
+  }
+
+  const sideStart = wallZ + a.wallThickness / 2 + 0.2;
+  const backZ = a.depth / 2;
+  for (const side of [-1, 1]) {
+    let z = sideStart;
+    while (z < backZ + 7) {
+      const len = 4.6 + rand() * 2.4;
+      house(side * (a.width / 2), z + len / 2, -side * (Math.PI / 2), len, 3 + Math.floor(rand() * 3));
       z += len;
     }
   }
-
-  // --- Street barricade at the back ----------------------------------------
-  const backZ = a.depth / 2;
-  colliders.push({ minX: -a.width / 2, maxX: a.width / 2, minZ: backZ - 0.8, maxZ: backZ + 2 });
-  for (let i = 0; i < 26; i++) {
-    const x = -a.width / 2 + rand() * a.width;
-    const tier = rand() < 0.35 ? 1 : 0;
-    if (rand() < 0.5) {
-      const s = 0.8 + rand() * 0.5;
-      solid(s, s, s, x, backZ + (rand() - 0.5) * 0.8, woodMat, { y: s / 2 + tier * 0.9, rotY: rand(), collide: false });
-    } else {
-      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.38, 1.0, 10), woodMat);
-      barrel.position.set(x, 0.5 + tier * 0.95, backZ + (rand() - 0.5) * 0.8);
-      barrel.castShadow = true;
-      scene.add(barrel);
-      occluders.push(barrel);
+  // Back row, with a street between the houses.
+  const street = 5;
+  for (const side of [-1, 1]) {
+    let x = street / 2;
+    while (x < a.width / 2 - 1) {
+      const len = Math.min(4.8 + rand() * 2, a.width / 2 - x);
+      house(side * (x + len / 2), backZ, Math.PI, len, 3 + Math.floor(rand() * 3));
+      x += len;
     }
   }
-  for (let i = 0; i < 6; i++) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(5 + rand() * 3, 0.22, 0.22), woodMat);
-    beam.position.set((rand() - 0.5) * a.width * 0.8, 1.0 + rand() * 1.1, backZ - 0.5 + rand() * 0.4);
-    beam.rotation.set(0, (rand() - 0.5) * 0.3, (rand() - 0.5) * 0.5);
-    beam.castShadow = true;
-    scene.add(beam);
+
+  // Barricade across the street: crates, barrels and beams.
+  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 0.6, maxZ: backZ + 2 });
+  for (let i = 0; i < 12; i++) {
+    const x = -street / 2 + 0.4 + rand() * (street - 0.8);
+    const tier = rand() < 0.4 ? 1 : 0;
+    const z = backZ + 0.3 + (rand() - 0.5) * 0.7;
+    if (rand() < 0.5) {
+      const s = 0.7 + rand() * 0.4;
+      const crate = add(boxGeometry(s, s, s, 1), mat.wood, x, s / 2 + tier * 0.85, z);
+      crate.rotation.y = rand();
+      occluders.push(crate);
+    } else {
+      occluders.push(add(new THREE.CylinderGeometry(0.4, 0.35, 0.95, 12), mat.wood, x, 0.48 + tier * 0.9, z));
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const beam = add(boxGeometry(street + 1, 0.2, 0.2, 1), mat.wood, 0, 0.9 + rand() * 1.2, backZ - 0.2 + rand() * 0.3);
+    beam.rotation.set(0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.3);
+  }
+
+  // A Gothic bell tower over the rooftops, deeper in the city.
+  const towerMat = surfaceMaterial(surf.wall, { color: 0xcabca0, repeat: [6, 10] });
+  const tower = new THREE.Group();
+  tower.position.set(-36, 0, 14);
+  scene.add(tower);
+  add(new THREE.CylinderGeometry(3.4, 3.6, 32, 8), towerMat, 0, 16, 0, { parent: tower });
+  add(new THREE.CylinderGeometry(3.7, 3.7, 0.5, 8), towerMat, 0, 32.2, 0, { parent: tower });
+  add(new THREE.CylinderGeometry(2.7, 2.9, 8, 8), towerMat, 0, 36.4, 0, { parent: tower });
+  add(new THREE.CylinderGeometry(3.0, 3.0, 0.4, 8), towerMat, 0, 40.5, 0, { parent: tower });
+  for (let i = 0; i < 8; i++) {
+    const angle = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    const opening = add(new THREE.BoxGeometry(1.0, 3.6, 0.3), mat.dark,
+      Math.sin(angle) * 2.65, 36.6, Math.cos(angle) * 2.65, { parent: tower, cast: false });
+    opening.rotation.y = angle;
   }
 
   // Invisible limits so the hero cannot wander off into the fog beyond the wall.
@@ -171,26 +241,27 @@ export function createArena(scene) {
   colliders.push({ minX: gap + 8, maxX: gap + 12, minZ: wallZ - 14, maxZ: wallZ });
 
   // --- Light ---------------------------------------------------------------
-  scene.add(new THREE.HemisphereLight(0x6f84ad, 0x241c16, a.skyLight));
-  const dawn = new THREE.DirectionalLight(0xa9bfe8, a.dawnLight);
-  dawn.position.set(-20, 16, -26); // low, from beyond the wall
+  scene.add(new THREE.HemisphereLight(0x7d93bd, 0x2a2018, a.skyLight));
+  const dawn = new THREE.DirectionalLight(0xb4c8ee, a.dawnLight);
+  dawn.position.set(-20, 18, -30); // low, from beyond the wall
   dawn.castShadow = true;
   dawn.shadow.mapSize.set(2048, 2048);
-  const s = 28;
-  Object.assign(dawn.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 90 });
+  const s = 30;
+  Object.assign(dawn.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 100 });
   dawn.shadow.bias = -0.0006;
+  dawn.shadow.normalBias = 0.05;
   scene.add(dawn);
 
   // --- Fires ---------------------------------------------------------------
   const fires = [
-    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 4.5), 1.3, true, woodMat, rand),
-    createFire(scene, new THREE.Vector3(-a.width / 2 + 2.2, 0, wallZ + 12), 0.9, false, woodMat, rand),
+    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 4.5), 1.3, true, mat.wood, rand),
+    createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, mat.wood, rand),
   ];
 
   return {
     colliders,
     occluders,
-    heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 6),
+    heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),
     update(dt, time) {
       for (const fire of fires) fire.update(dt, time);
     },

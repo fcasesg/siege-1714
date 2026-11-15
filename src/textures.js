@@ -1,100 +1,63 @@
 import * as THREE from 'three';
 
-// Surfaces painted by code onto small images, so nothing needs downloading.
+// Real photographed surfaces (free, from Poly Haven; see CREDITS.md).
+// Each has a colour image and a "relief" image that makes light catch the bumps.
+const FILES = {
+  wall: 'large_sandstone_blocks_01', // city wall and stone ground floors
+  plaster: 'worn_plaster_wall', // upper floors of houses
+  ground: 'cobblestone_05',
+  roof: 'clay_roof_tiles_02',
+  wood: 'wood_planks_dirt',
+  rubble: 'defense_wall',
+};
 
-function makeCanvas(size = 512) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = size;
-  return { canvas, ctx: canvas.getContext('2d'), size };
+export async function loadSurfaces() {
+  const loader = new THREE.TextureLoader();
+  const surfaces = {};
+  await Promise.all(
+    Object.entries(FILES).map(async ([key, name]) => {
+      const [map, normalMap] = await Promise.all([
+        loader.loadAsync(`/assets/textures/${name}_diff.jpg`),
+        loader.loadAsync(`/assets/textures/${name}_nor.jpg`),
+      ]);
+      for (const t of [map, normalMap]) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.anisotropy = 8;
+      }
+      map.colorSpace = THREE.SRGBColorSpace;
+      surfaces[key] = { map, normalMap };
+    }),
+  );
+  return surfaces;
 }
 
-function speckle(ctx, size, count, alpha, seedRand) {
-  for (let i = 0; i < count; i++) {
-    const v = Math.floor(seedRand() * 255);
-    ctx.fillStyle = `rgba(${v},${v},${v},${alpha})`;
-    const s = 1 + seedRand() * 3;
-    ctx.fillRect(seedRand() * size, seedRand() * size, s, s);
-  }
-}
-
-function seeded(seed) {
-  let s = seed;
-  return () => (s = (s * 16807) % 2147483647) / 2147483647;
-}
-
-function finish(canvas) {
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-// Rows of cut stone blocks, for the city wall.
-export function stoneTexture() {
-  const { canvas, ctx, size } = makeCanvas();
-  const rand = seeded(11);
-  ctx.fillStyle = '#3a3630';
-  ctx.fillRect(0, 0, size, size);
-  const rows = 8;
-  const rowH = size / rows;
-  for (let r = 0; r < rows; r++) {
-    let x = r % 2 ? -40 : 0;
-    while (x < size) {
-      const w = 70 + rand() * 70;
-      const shade = 95 + rand() * 50;
-      ctx.fillStyle = `rgb(${shade + 3},${shade + 2},${shade - 3})`;
-      ctx.fillRect(x + 2, r * rowH + 2, w - 4, rowH - 4);
-      x += w;
+// A material made from one of the surfaces, optionally tinted.
+export function surfaceMaterial(surface, { color = 0xffffff, roughness = 0.95, relief = 1, repeat = null } = {}) {
+  let { map, normalMap } = surface;
+  if (repeat) {
+    map = map.clone();
+    normalMap = normalMap.clone();
+    for (const t of [map, normalMap]) {
+      t.repeat.set(repeat[0], repeat[1]);
+      t.needsUpdate = true;
     }
   }
-  speckle(ctx, size, 9000, 0.06, rand);
-  return finish(canvas);
+  return new THREE.MeshStandardMaterial({
+    map, normalMap, normalScale: new THREE.Vector2(relief, relief), color, roughness,
+  });
 }
 
-// Trodden earth and scattered cobbles, for the ground.
-export function groundTexture() {
-  const { canvas, ctx, size } = makeCanvas();
-  const rand = seeded(23);
-  ctx.fillStyle = '#5a5246';
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 260; i++) {
-    const shade = 70 + rand() * 50;
-    ctx.fillStyle = `rgba(${shade + 6},${shade},${shade - 8},0.55)`;
-    ctx.beginPath();
-    ctx.ellipse(rand() * size, rand() * size, 6 + rand() * 16, 5 + rand() * 12, rand() * 3, 0, Math.PI * 2);
-    ctx.fill();
+// A box whose surface image repeats every `tile` metres on every face,
+// so stones are the same size on a big wall and a small block.
+export function boxGeometry(w, h, d, tile = 3) {
+  const geo = new THREE.BoxGeometry(w, h, d);
+  const uv = geo.attributes.uv;
+  const faceSize = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let face = 0; face < 6; face++) {
+    for (let i = 0; i < 4; i++) {
+      const k = face * 4 + i;
+      uv.setXY(k, (uv.getX(k) * faceSize[face][0]) / tile, (uv.getY(k) * faceSize[face][1]) / tile);
+    }
   }
-  speckle(ctx, size, 14000, 0.07, rand);
-  return finish(canvas);
-}
-
-// Stained plaster, for house fronts.
-export function plasterTexture() {
-  const { canvas, ctx, size } = makeCanvas();
-  const rand = seeded(37);
-  ctx.fillStyle = '#9a8e7a';
-  ctx.fillRect(0, 0, size, size);
-  for (let i = 0; i < 60; i++) {
-    const shade = 90 + rand() * 60;
-    ctx.fillStyle = `rgba(${shade},${shade - 6},${shade - 20},0.18)`;
-    ctx.beginPath();
-    ctx.ellipse(rand() * size, rand() * size, 30 + rand() * 80, 20 + rand() * 60, rand() * 3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // Rain streaks running down the wall.
-  for (let i = 0; i < 40; i++) {
-    ctx.fillStyle = 'rgba(40,34,28,0.12)';
-    ctx.fillRect(rand() * size, 0, 2 + rand() * 6, size * (0.3 + rand() * 0.7));
-  }
-  speckle(ctx, size, 8000, 0.05, rand);
-  return finish(canvas);
-}
-
-// A copy of a texture that repeats a given number of times across a surface.
-export function tiled(texture, repeatX, repeatY) {
-  const t = texture.clone();
-  t.repeat.set(repeatX, repeatY);
-  t.needsUpdate = true;
-  return t;
+  return geo;
 }
