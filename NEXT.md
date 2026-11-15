@@ -36,7 +36,7 @@ Controls (default, owner may change)
 
 Build steps (tick as done)
 - [x] 0. Rewrite the notes
-- [ ] 1. Characters. Owner rejected the free Quaternius packs (look too stylised). New route: owner generates one clean front-view concept picture per character with an image generator (prompts given in chat, based on the owner's reference paintings and uniform notes), runs it through an AI image-to-3D tool (start with Meshy; compare Tripo and Rodin), downloads a rigged, animated GLB into assets-src/. Test the hero end to end first. Weapons are made by code. Needed now: Segador, Bourbon line infantryman (off-white coat, red cuffs, black tricorn, white cockade). Later: Coronela defender as an ally (blue coat, red cuffs/breeches/stockings, yellow-red cockade).
+- [ ] 1. Characters. Owner rejected the free Quaternius packs (look too stylised). New route: owner generates one clean front-view concept picture per character with an image generator (prompts given in chat, based on the owner's reference paintings and uniform notes), runs it through an AI image-to-3D tool (start with Meshy; compare Tripo and Rodin), downloads a rigged, animated GLB into assets-src/. Test the hero end to end first. Weapons (sickle, scythe, musket with bayonet) are separate objects, never part of the character picture; owner generates them the same way. Owner's hero and Bourbon soldier concept pictures are approved. Needed now: Segador, Bourbon line infantryman (off-white coat, red cuffs, black tricorn, white cockade). Also needed (owner decision: the hero must not fight alone): Coronela defenders as allies (blue coat, red cuffs/breeches/stockings, yellow-red cockade).
 - [x] 2. Empty stage: project setup, ground, sky, frame-rate counter
 - [ ] 3. Hero in the world: body, idle and run, third-person camera (camera and WASD done with a stand-in capsule; real body waits for the downloads)
 - [x] 4. The breach, dark: wall with gap, rubble, house fronts, barricade, two fires, dawn sky, walls block hero and camera. Waiting for the owner's look check.
@@ -45,6 +45,7 @@ Build steps (tick as done)
 - [ ] 7. Dodge and scythe sweep
 - [ ] 8. One bayonet soldier, hero health, death, restart
 - [ ] 9. Waves (2–3 attack at once; soldiers out of view attack less)
+- [ ] 9b. Allies: a small group of Coronela militia fighting beside the hero
 - [ ] 10. Sound and atmosphere
 - [ ] 11. Playtest and wrap
 
