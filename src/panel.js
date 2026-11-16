@@ -14,10 +14,10 @@ export function createPanel(config) {
   combo.add(config.combo, 'knockback', 0, 1.5, 0.05).name('shove');
 
   const heavy = gui.addFolder('Spin (power move)');
-  heavy.add(config.heavy, 'speed', 0.6, 2.5, 0.05).name('speed');
-  heavy.add(config.heavy, 'range', 1.5, 5, 0.05).name('reach (m)');
-  heavy.add(config.heavy, 'damage', 1, 6, 1).name('damage');
-  heavy.add(config.heavy, 'knockback', 0, 3, 0.05).name('shove');
+  heavy.add(config.heavy, 'speed', 0.6, 2, 0.05).name('speed');
+  heavy.add(config.heavy, 'range', 1.5, 4, 0.05).name('reach (m)');
+  heavy.add(config.heavy, 'travel', 0, 6, 0.1).name('forward travel');
+  heavy.add(config.heavy, 'knockback', 0, 3, 0.05).name('shove on last blow');
 
   const dodge = gui.addFolder('Roll');
   dodge.add(config.dodge, 'speed', 0.8, 3, 0.05).name('speed');

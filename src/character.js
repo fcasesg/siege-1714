@@ -28,12 +28,12 @@ export async function loadCharacter(url) {
     }
   }
 
-  // Turn-on-the-spot animations swing the hips round. Take that swing out of the
+  // Turning and spinning animations swing the hips round. Take that swing out of the
   // animation and remember it, so the game can turn the whole character by the
   // same amount at the same moments: the feet then step round without sliding.
   const turns = {};
   for (const clip of gltf.animations) {
-    if (!/Turn/.test(clip.name)) continue;
+    if (!/Turn|Spin/.test(clip.name)) continue;
     const track = clip.tracks.find((t) => /Hips\.quaternion$/.test(t.name));
     if (!track) continue;
     const v = track.values;

@@ -18,22 +18,6 @@ export async function loadSickle() {
   return sickle;
 }
 
-// The scythe, laid out the same way as the sickle: grip at the centre, shaft
-// running "up" towards the blade.
-export async function loadScythe() {
-  const model = await loadModel('scythe');
-  const c = config.scythe;
-  model.rotation.y = Math.PI;
-  model.position.set(-c.gripAt[0], -c.gripAt[1], 0);
-  const turned = new THREE.Group();
-  turned.add(model);
-  turned.rotation.z = Math.PI / 2;
-  turned.scale.setScalar(c.length / 0.95);
-  const scythe = new THREE.Group();
-  scythe.add(turned);
-  return scythe;
-}
-
 // The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
 export async function loadMusket() {
   const model = await loadModel('musket');

@@ -46,30 +46,24 @@ export const config = {
     offset: [0, 0.08, -0.03], // where the grip sits relative to the wrist
     rotation: [0, 0.8, Math.PI / 2], // how the sickle is turned in the hand
   },
-  // The scythe: carried on his back, taken in hand for the heavy attack.
-  scythe: {
-    length: 1.6, // butt to blade tip, in metres
-    gripAt: [-0.156, 0.04], // the point on the shaft that rests on his back
-    back: { offset: [0.25, -0.18, -0.12], rotation: [0, 0, 0.9] }, // how it lies across his back (owner approved)
-  },
   // The second sickle, in his left hand.
   leftSickle: {
     offset: [0, 0.08, -0.03],
     rotation: [0, -0.8, -Math.PI / 2],
   },
-  // Power move: he spins with both sickles out and cuts everyone around him.
-  // Slower to start than a sickle cut, and he cannot roll out of it.
+  // Power move: he whirls right round with both sickles out, cutting everyone
+  // within reach three times as the blades come past. Slower to start than a
+  // sickle cut, it carries him forward, and he cannot roll out of it.
   heavy: {
-    clip: 'Axe_Spin_Attack',
+    clip: 'Double_Blade_Spin',
     speed: 1.0, // lower = slower, heavier
-    start: 0.2, // where the wind-up starts in the animation
-    hit: 0.95, // the moment the blades come round
-    end: 1.7,
-    range: 2.0, // a little more than a sickle cut, because he steps into the spin
-    arc: 3.15, // half-width in radians: all the way round
-    damage: 3, // one sickle cut does 1
-    knockback: 1.2,
-    lunge: 1.2,
+    start: 0.35, // where the wind-up starts in the animation
+    // The three moments a blade comes round (right, left, right) and what each does.
+    hits: [{ at: 0.9, damage: 1 }, { at: 1.25, damage: 1 }, { at: 1.55, damage: 2 }],
+    end: 1.95,
+    range: 2.4, // further than a sickle cut (1.9)
+    travel: 2.2, // how fast he moves forward while spinning, in metres per second
+    knockback: 1.3, // shove on the last blow
   },
   // Dodge: a roll in the direction you are pressing (or forwards).
   dodge: {
@@ -88,15 +82,15 @@ export const config = {
     raise: 0, // lift (+) or lower (-) the gun in the hands
     roll: 0, // twist the gun about its own length
   },
-  // Fast attack: three chained sickle cuts, all taken from one animation.
+  // Fast attack: three chained cuts in which both arms swing, all taken from one animation.
   combo: {
-    clip: 'Triple_Combo_Attack',
-    speed: 1.35, // playback speed; higher = snappier cuts
-    // For each cut: where it starts in the animation, the moment the blade lands, and where it ends.
+    clip: 'Double_Combo_Attack',
+    speed: 1.3, // playback speed; higher = snappier cuts
+    // For each cut: where it starts in the animation, the moment the blades land, and where it ends.
     cuts: [
-      { start: 0.35, hit: 0.8, end: 1.05 },
-      { start: 1.05, hit: 1.55, end: 1.85 },
-      { start: 1.85, hit: 2.3, end: 2.7 },
+      { start: 0.3, hit: 0.7, end: 0.95 },
+      { start: 0.95, hit: 1.25, end: 1.5 },
+      { start: 1.5, hit: 1.75, end: 2.05 },
     ],
     range: 1.9, // how far the blade reaches
     arc: 1.1, // half-width of the cut, in radians (about 60 degrees each side)

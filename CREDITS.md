@@ -30,9 +30,9 @@ Made by the project owner the same way as the characters (concept picture, then 
 
 | Weapon | File | Used |
 |---|---|---|
-| Sickle | public/assets/models/sickle.glb | Hero's right hand |
+| Sickle | public/assets/models/sickle.glb | One in each of the hero's hands |
 | Musket with bayonet | public/assets/models/musket.glb | Soldier's hands |
-| Scythe | public/assets/models/scythe.glb | Not in the game yet (heavy attack, step 7) |
+| Scythe | public/assets/models/scythe.glb | Not used (owner dropped the scythe attack) |
 
 ## Buildings and wall
 

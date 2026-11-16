@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
-import { loadSickle, loadScythe, attachToHand } from './weapons.js';
+import { loadSickle, attachToHand } from './weapons.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -14,9 +14,6 @@ export async function createHero(scene) {
   character.play('Idle_4');
   const sickle = await loadSickle();
   const sickleHolder = attachToHand(character, sickle);
-  // The scythe hangs across his back. He does not fight with it (for now): it is his emblem.
-  const scythe = await loadScythe();
-  attachToHand(character, scythe, config.scythe.back, 'Spine2');
   // A second sickle in his left hand.
   const leftSickle = await loadSickle();
   attachToHand(character, leftSickle, config.leftSickle, 'LeftHand');
@@ -24,7 +21,7 @@ export async function createHero(scene) {
   const contactShadow = addContactShadow(scene, character);
 
   let attack = null; // the combo in progress: { action, step, queued, landed }
-  let heavy = null; // the scythe sweep in progress: { action, landed }
+  let heavy = null; // the spin in progress: { action, next, from, dirX, dirZ }
   let dodge = null; // the roll in progress: { action, dirX, dirZ }
   let dodgeRest = 0; // time left before he can roll again
 
@@ -141,39 +138,51 @@ export async function createHero(scene) {
     }
   }
 
-  function startHeavy() {
+  function startHeavy(enemies) {
     const c = config.heavy;
     attack = null;
+    // Face the nearest soldier first: the spin then carries him towards it.
+    const target = nearestEnemy(enemies, config.combo.aimAssist);
+    if (target) hero.facing = angleTo(target.position.x, target.position.z);
     const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed });
     action.time = c.start;
-    heavy = { action, landed: false };
+    heavy = {
+      action,
+      next: 0, // which of the spin's blows comes next
+      from: hero.facing - character.turnProgress(c.clip, c.start) * character.turns[c.clip].total,
+      dirX: -Math.sin(hero.facing),
+      dirZ: -Math.cos(hero.facing),
+    };
   }
 
   function updateHeavy(dt, colliders, enemies) {
     const c = config.heavy;
     const t = heavy.action.time;
-    const target = nearestEnemy(enemies, config.combo.aimAssist);
-    if (target && !heavy.landed) turnToward(angleTo(target.position.x, target.position.z), dt, 12);
-    if (!heavy.landed && t > c.hit - 0.3) {
-      const tooClose = target && Math.hypot(target.position.x - hero.position.x, target.position.z - hero.position.z) < 1.6;
-      if (!tooClose) {
-        hero.position.x -= Math.sin(hero.facing) * c.lunge * dt;
-        hero.position.z -= Math.cos(hero.facing) * c.lunge * dt;
-        resolveCollisions(colliders, enemies);
-      }
+    // The game turns his whole body by the animation's spin, so he really goes round.
+    hero.facing = heavy.from + character.turnProgress(c.clip, t) * character.turns[c.clip].total;
+    group.rotation.y = hero.facing;
+    // He travels forward while the blades are flying.
+    const last = c.hits[c.hits.length - 1].at;
+    if (t > c.hits[0].at - 0.3 && t < last) {
+      hero.position.x += heavy.dirX * c.travel * dt;
+      hero.position.z += heavy.dirZ * c.travel * dt;
+      resolveCollisions(colliders, enemies);
     }
-    if (!heavy.landed && t >= c.hit) {
-      heavy.landed = true;
+    // Each time a blade comes round, everyone within reach is cut.
+    while (heavy.next < c.hits.length && t >= c.hits[heavy.next].at) {
+      const blow = c.hits[heavy.next];
+      heavy.next++;
+      const finisher = heavy.next === c.hits.length;
       for (const e of enemies) {
         if (!e.alive) continue;
         const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
         if (d > c.range + e.radius) continue;
-        if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
-        e.hit(c.damage, hero.position.x, hero.position.z, c.knockback);
+        e.hit(blow.damage, hero.position.x, hero.position.z, finisher ? c.knockback : c.knockback * 0.3);
         hero.hits++;
-        if (hero.onHit) hero.onHit(e, true);
+        if (hero.onHit) hero.onHit(e, finisher);
       }
     }
+    heavy.landed = heavy.next === c.hits.length;
     if (t >= c.end || !heavy.action.isRunning()) endHeavy();
   }
 
@@ -226,7 +235,6 @@ export async function createHero(scene) {
     hits: 0, // cuts that have landed (handy for testing)
     onHit: null, // set by the game: called with (soldier, isFinisher) each time a cut lands
     invulnerable: false, // true while rolling: blows pass through him
-    scythe,
     leftSickle,
     attacking: () => attack !== null || heavy !== null,
     dodging: () => dodge !== null,
@@ -247,7 +255,7 @@ export async function createHero(scene) {
         if (dodge) return;
       }
 
-      if (!heavy && !attack && input.heavyPressed) startHeavy();
+      if (!heavy && !attack && input.heavyPressed) startHeavy(enemies);
       if (heavy) {
         updateHeavy(dt, colliders, enemies);
         if (heavy) return;
