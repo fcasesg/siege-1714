@@ -145,7 +145,9 @@ export async function createArena(scene) {
     // Some copies are mirrored left to right so repeats of a model look less alike.
     const flip = rand() < 0.5 ? -1 : 1;
     const k = scaleFor(name);
-    modelCopy(name, (flip * len * 1.04) / size.x, k, k, g);
+    // Ruined houses have ragged edges that leave a gap beside them, so they overlap more.
+    const overlap = DAMAGED.includes(name) ? 1.14 : 1.05;
+    modelCopy(name, (flip * len * overlap) / size.x, k, k, g);
     const h = size.y * k;
     const deep = size.z * k;
     const body = add(boxGeometry(len, h, deep), mat.dark, 0, h / 2, -deep / 2, { parent: g, cast: false });
@@ -154,7 +156,7 @@ export async function createArena(scene) {
   }
   // Choose houses to fill a stretch of street, then widen or narrow them all
   // slightly so the row ends exactly where it should, with no gap.
-  function row(length, damagedAtStart) {
+  function row(length, damagedAtStart, first = null) {
     const list = [];
     let total = 0;
     let last = null;
@@ -162,6 +164,7 @@ export async function createArena(scene) {
       let name;
       const pool = list.length < damagedAtStart ? DAMAGED : HOUSES;
       do name = pick(pool); while (name === last && pool.length > 1);
+      if (first && list.length === 0) name = first;
       last = name;
       const len = sizeOf(name).x * scaleFor(name);
       list.push({ name, len });
@@ -185,11 +188,15 @@ export async function createArena(scene) {
   const street = 5;
   for (const side of [-1, 1]) {
     let x = street / 2;
-    for (const { name, len } of row(a.width / 2 - x, 0)) {
+    // The house on the street corner shows its side wall, so use one whose sides are clean.
+    for (const { name, len } of row(a.width / 2 - x, 0, side < 0 ? 'house_merchant_a' : 'house_merchant_b')) {
       house(side * (x + len / 2), backZ, Math.PI, name, len);
       x += len;
     }
   }
+
+  // A house closes the far end of the street, so it does not open onto empty sky.
+  house(0, backZ + 13, Math.PI, 'house_merchant_a', 10);
 
   // Barricade across the street (the owner's model: cart, barrels and timber).
   colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2 });
