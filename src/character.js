@@ -28,6 +28,35 @@ export async function loadCharacter(url) {
     }
   }
 
+  // Turn-on-the-spot animations swing the hips round. Take that swing out of the
+  // animation and remember it, so the game can turn the whole character by the
+  // same amount at the same moments: the feet then step round without sliding.
+  const turns = {};
+  for (const clip of gltf.animations) {
+    if (!/Turn/.test(clip.name)) continue;
+    const track = clip.tracks.find((t) => /Hips\.quaternion$/.test(t.name));
+    if (!track) continue;
+    const v = track.values;
+    const angles = [];
+    const q = new THREE.Quaternion();
+    const undo = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    let first = 0;
+    let previous = 0;
+    for (let i = 0; i < v.length; i += 4) {
+      q.fromArray(v, i);
+      let yaw = 2 * Math.atan2(q.y, q.w);
+      if (i === 0) first = yaw;
+      else while (yaw - previous > Math.PI) yaw -= 2 * Math.PI;
+      if (i > 0) while (yaw - previous < -Math.PI) yaw += 2 * Math.PI;
+      previous = yaw;
+      angles.push(yaw - first);
+      undo.setFromAxisAngle(up, -(yaw - first));
+      q.premultiply(undo).toArray(v, i);
+    }
+    turns[clip.name] = { times: Array.from(track.times), angles, total: angles[angles.length - 1], duration: clip.duration };
+  }
+
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
@@ -38,6 +67,17 @@ export async function loadCharacter(url) {
     mixer,
     actions,
     names: Object.keys(actions),
+    turns,
+    // How far through its turn a turning animation is at a given moment, from 0 to 1.
+    turnProgress(name, time) {
+      const t = turns[name];
+      if (!t) return 1;
+      let i = 1;
+      while (i < t.times.length - 1 && t.times[i] < time) i++;
+      const span = t.times[i] - t.times[i - 1] || 1;
+      const k = Math.min(1, Math.max(0, (time - t.times[i - 1]) / span));
+      return (t.angles[i - 1] + (t.angles[i] - t.angles[i - 1]) * k) / t.total;
+    },
     current: () => current,
     // Find a bone by the end of its name, e.g. bone('RightHand').
     bone(name) {

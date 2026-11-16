@@ -30,7 +30,7 @@ export async function createSoldier(scene, position) {
     deadFor: 0,
     reacting: 0, // time left in the flinch animation
     facing: 0, // which way he faces, as an angle
-    turning: false, // true while he is stepping round to face the hero
+    turning: null, // the turn in progress while he steps round to face the hero
     flash: 0, // time left glowing pale after a hit
     shove: new THREE.Vector3(), // distance still to slide back after a hit
     // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
@@ -42,7 +42,7 @@ export async function createSoldier(scene, position) {
       const d = Math.hypot(dx, dz) || 1;
       soldier.shove.set((dx / d) * push, 0, (dz / d) * push);
       soldier.flash = config.feel.flash;
-      soldier.turning = false;
+      soldier.turning = null;
       if (soldier.health <= 0) {
         soldier.alive = false;
         soldier.deadFor = 0;
@@ -84,18 +84,26 @@ export async function createSoldier(scene, position) {
       }
       if (soldier.reacting > 0) return; // no turning while he is flinching
 
-      // Face the hero: ignore small changes; when the hero has moved well round him,
-      // pivot in his guard stance, easing in and out. Interim until he has
-      // side-step animations (he has none yet, and walking on the spot looked wrong).
-      const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
-      const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
-      if (!soldier.turning && Math.abs(diff) > config.soldier.turnStart) soldier.turning = true;
-      if (soldier.turning) {
-        // Slower as he gets close to facing the hero, so the pivot settles instead of stopping dead.
-        const rate = Math.min(config.soldier.turnSpeed, 0.4 + Math.abs(diff) * 3);
-        soldier.facing += Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
+      // Face the hero the way a man does: ignore small changes; when the hero has
+      // moved well round him, step round with a turning animation.
+      if (!soldier.turning) {
+        const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
+        const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
+        if (Math.abs(diff) > config.soldier.turnStart) {
+          const name = diff > 0 ? 'Idle_Turn_Left' : 'Idle_Turn_Right';
+          const action = character.play(name, { loop: false, fade: 0.15, speed: config.soldier.turnSpeed });
+          soldier.turning = { name, action, from: soldier.facing, angle: diff };
+        }
+      } else {
+        const turn = soldier.turning;
+        const done = !turn.action.isRunning() || turn.action.time >= character.turns[turn.name].duration - 0.02;
+        const progress = done ? 1 : character.turnProgress(turn.name, turn.action.time);
+        soldier.facing = turn.from + turn.angle * progress;
         group.rotation.y = soldier.facing;
-        if (Math.abs(diff) < 0.03) soldier.turning = false;
+        if (done) {
+          soldier.turning = null;
+          character.play('Combat_Stance', { fade: 0.25 });
+        }
       }
     },
   };

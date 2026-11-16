@@ -17,7 +17,7 @@ Owner's next jobs in Meshy, in this order:
 3. DONE: Bourbon infantryman. Design agreed with owner: each soldier fires his musket once while approaching, then charges with the bayonet (one shot is realistic for a 1714 reload). Build the bayonet fight first, the shot after waves. No plain standing-shot animation was found; build it from Rifle_Aim_Turn_Right.
 4. Wall pieces, tower, rubble, other houses, props, then the defenders.
 
-Owner feedback on the soldier turning (2026-11-16): instant lock-on looked fake; walking on the spot while turning looked worse. He should side-step. He has no strafe animations, so the owner is asked to add Strafe Left / Strafe Right (and a turn in place if found) in Meshy and re-download. Interim: slow eased pivot in guard stance.
+Soldier turning (2026-11-16): instant lock-on looked fake to the owner, and walking on the spot looked worse. The owner re-downloaded the soldier with Idle_Turn_Left, Idle_Turn_Right and Idle_Step_Turn_Left (no strafe animations were added). He now turns with those: `loadCharacter` strips the hip swing out of any clip with "Turn" in its name and the game rotates the whole character by the same curve (`character.turnProgress`), scaled to the angle needed. Still missing for circling the hero in step 8: strafe left / strafe right.
 
 Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet_revised.png` (holding weapons, turned) and `city_regiment_soldier.png` (turned, arms down). Both need empty hands, facing front, arms slightly out.
 
