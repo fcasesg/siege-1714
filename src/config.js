@@ -132,13 +132,13 @@ export const config = {
     aimWorst: 0.1, // in wave 1: about 6 degrees either side, so most shots miss a moving man
     aimImprove: 0.018, // how much steadier each later wave is
     aimBest: 0.02, // the steadiest they ever get
-    // Covering fire from the soldiers still outside: it makes standing in the breach deadly
-    // while a wave is coming in, so the hero cannot simply wait there and cut them down one by one.
-    cover: {
-      reach: 8, // the hero is under fire if he is this close to the breach
-      every: 1.3, // seconds between shots
-      chance: 0.6, // how often a shot hits (never while he is rolling)
-      damage: 1,
+    startBack: 22, // how far beyond the wall a wave's soldiers start their run
+    // The firing line outside the wall: they never come in, and shoot only at a man who comes out.
+    sentries: {
+      posts: [-9.5, -5.6, 5.6, 9.5], // where they stand along the battery, left to right
+      back: 18.2, // how far beyond the wall they stand (just behind their gabions)
+      line: 1.5, // the hero is fair game once he is this far out past the middle of the wall
+      aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
   },
   soldier: {
@@ -149,6 +149,7 @@ export const config = {
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
     walkSpeed: 3.2, // how fast he advances on the hero, in metres per second
+    enterSpeed: 4.6, // how fast he runs in through the breach
     backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance

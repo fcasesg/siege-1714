@@ -298,10 +298,6 @@ export async function createArena(scene) {
     }
   }
 
-  // The hero stays inside the walls: he may stand in the breach but not go out.
-  // (Soldiers pass freely: this limit is for him alone.)
-  colliders.push({ minX: -8, maxX: 8, minZ: wallZ - 8, maxZ: wallZ - 1.2, heroOnly: true });
-
   // Beyond the wall: trampled earth, and the besiegers' battery facing the breach.
   const earth = new THREE.Mesh(
     new THREE.PlaneGeometry(120, 50),
@@ -315,9 +311,11 @@ export async function createArena(scene) {
   for (const x of [-7.5, 7.5]) placeModel('cannon', x, wallZ - 19.5, 2.8, { solid: false, turn: Math.PI / 2 }); // muzzles towards the city
 
   // Invisible limits so the hero cannot wander off into the fog beyond the wall.
-  colliders.push({ minX: -60, maxX: 60, minZ: wallZ - 16, maxZ: wallZ - 12 });
-  colliders.push({ minX: -gap - 12, maxX: -gap - 8, minZ: wallZ - 14, maxZ: wallZ });
-  colliders.push({ minX: gap + 8, maxX: gap + 12, minZ: wallZ - 14, maxZ: wallZ });
+  // (These stop only him: soldiers and musket balls pass. He can come out through the
+  // breach, but not as far as the besiegers' battery.)
+  colliders.push({ minX: -60, maxX: 60, minZ: wallZ - 18, maxZ: wallZ - 14, heroOnly: true });
+  colliders.push({ minX: -gap - 14, maxX: -gap - 10, minZ: wallZ - 16, maxZ: wallZ, heroOnly: true });
+  colliders.push({ minX: gap + 10, maxX: gap + 14, minZ: wallZ - 16, maxZ: wallZ, heroOnly: true });
 
   // --- Light ---------------------------------------------------------------
   scene.add(new THREE.HemisphereLight(0x7d93bd, 0x2a2018, a.skyLight));

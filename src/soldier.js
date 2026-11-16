@@ -102,7 +102,11 @@ export async function createSoldier(scene) {
     active: false, // false while he waits, unseen, for his wave
     inView: true, // whether the player can see him; unseen soldiers attack less often
     squad: null, // set by the wave director: decides who may strike or shoot right now
-    goal: null, // a spot he must reach first (the way in through the breach)
+    route: [], // spots he must run through first (the way in through the breach)
+    sentry: false, // one of the firing line outside the wall: he holds his post and only shoots
+    blocked: 0, // how long something has been in his way
+    detour: 0, // time left going round an obstacle
+    detourSide: 1, // which way round he is trying
     deadFor: 0,
     reacting: 0, // time left in the flinch animation
     facing: 0, // which way he faces, as an angle
@@ -141,7 +145,7 @@ export async function createSoldier(scene) {
       }
     },
     // Send him into the fight at a given spot, fresh. `goal` is a point he runs to first.
-    spawn(position, goal = null) {
+    spawn(position, route = [], sentry = false) {
       soldier.active = true;
       soldier.alive = true;
       soldier.health = config.soldier.health;
@@ -152,7 +156,10 @@ export async function createSoldier(scene) {
       soldier.loaded = true;
       soldier.reacting = 0;
       soldier.turning = null;
-      soldier.goal = goal ? goal.clone() : null;
+      soldier.route = route.map((p) => p.clone());
+      soldier.sentry = sentry;
+      soldier.blocked = 0;
+      soldier.detour = 0;
       soldier.facing = 0;
       group.rotation.y = 0;
       character.stand();
@@ -179,7 +186,7 @@ export async function createSoldier(scene) {
       thrust += (wantThrust - thrust) * (1 - Math.exp(-(soldier.state === 'lunge' ? 30 : 8) * dt));
       musket.position.copy(musketRest);
       musket.translateX(thrust);
-      bar.visible = soldier.alive;
+      bar.visible = soldier.alive && !soldier.sentry;
       drawBar();
       contactShadow.update();
     },
@@ -253,14 +260,14 @@ export async function createSoldier(scene) {
         const shot = c.shot;
         // He follows the hero with the musket until just before he fires.
         if (soldier.timer > shot.lockTime) face(4);
-        if (distance < c.attackRange + 1.5) {
+        if (!soldier.sentry && distance < c.attackRange + 1.5) {
           soldier.state = 'guard'; // the hero has closed in: no time to shoot
           guard(0.2);
         } else if (soldier.timer <= 0) {
           soldier.loaded = false;
           // No musket shoots perfectly true: the ball strays a little from his aim,
           // more in the early waves than the later ones.
-          const stray = soldier.squad ? soldier.squad.aimError() : 0;
+          const stray = soldier.squad ? soldier.squad.aimError(soldier) : 0;
           const line = soldier.facing + (Math.random() * 2 - 1) * stray;
           const dirX = -Math.sin(line);
           const dirZ = -Math.cos(line);
@@ -302,7 +309,7 @@ export async function createSoldier(scene) {
       }
       if (soldier.state === 'reload') {
         const action = character.current();
-        if (distance < c.shot.range * 0.7) {
+        if (!soldier.sentry && distance < c.shot.range * 0.7) {
           soldier.state = 'guard'; // the hero is coming: stop loading and meet him with the bayonet
           guard(0.2);
         } else if (!action.isRunning() || action.time >= action.getClip().duration - 0.05) {
@@ -337,28 +344,92 @@ export async function createSoldier(scene) {
 
       const heroAlive = hero.alive !== false;
       const squad = soldier.squad;
-      if (soldier.goal) {
-        // First get inside: run to the spot beyond the breach, unless the hero is right there.
-        const gx = soldier.goal.x - soldier.position.x;
-        const gz = soldier.goal.z - soldier.position.z;
-        const left = Math.hypot(gx, gz);
-        if (left < 0.6 || distance < 3) soldier.goal = null;
-        else {
-          if (soldier.state !== 'advance') {
-            soldier.state = 'advance';
-            character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 });
+
+      // Run towards a heading. If something solid stops him, he goes round it:
+      // he turns aside for a moment, and tries the other way if that fails too.
+      const run = (heading, stepLength) => {
+        if (soldier.detour > 0) {
+          soldier.detour -= dt;
+          heading += soldier.detourSide * 1.35;
+        }
+        const turn = Math.atan2(Math.sin(heading - soldier.facing), Math.cos(heading - soldier.facing));
+        soldier.facing += Math.sign(turn) * Math.min(Math.abs(turn), 7 * dt);
+        group.rotation.y = soldier.facing;
+        const beforeX = soldier.position.x;
+        const beforeZ = soldier.position.z;
+        soldier.position.x -= Math.sin(soldier.facing) * stepLength;
+        soldier.position.z -= Math.cos(soldier.facing) * stepLength;
+        pushOut(soldier.position, soldier.radius, colliders);
+        const moved = Math.hypot(soldier.position.x - beforeX, soldier.position.z - beforeZ);
+        if (moved < stepLength * 0.45) soldier.blocked += dt;
+        else soldier.blocked = Math.max(0, soldier.blocked - dt * 2);
+        if (soldier.blocked > 0.2) {
+          soldier.blocked = 0;
+          soldier.detourSide = soldier.detour > 0 ? -soldier.detourSide : (Math.random() < 0.5 ? -1 : 1);
+          soldier.detour = 1.1;
+        }
+      };
+      const running = () => {
+        if (soldier.state !== 'advance') {
+          soldier.state = 'advance';
+          character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 }); // legs keep time with the ground covered
+        }
+      };
+      // Is there a wall or a house between him and the hero? (Low cover does not count.)
+      const wallBetween = () => {
+        const dirX = toHeroX / (distance || 1);
+        const dirZ = toHeroZ / (distance || 1);
+        for (const box of colliders) {
+          if (box.heroOnly || box.low) continue;
+          const cut = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box);
+          if (cut && cut.near < distance) return true;
+        }
+        return false;
+      };
+
+      if (soldier.sentry) {
+        // The firing line outside the wall. He keeps his post and shoots only at a man who has come out past the breach.
+        if (!heroAlive || !squad || !squad.trespass()) {
+          if (soldier.state !== 'guard') {
+            soldier.state = 'guard';
+            guard(0.3);
           }
-          const to = Math.atan2(-gx, -gz);
-          const turn = Math.atan2(Math.sin(to - soldier.facing), Math.cos(to - soldier.facing));
-          soldier.facing += Math.sign(turn) * Math.min(Math.abs(turn), 6 * dt);
-          group.rotation.y = soldier.facing;
-          soldier.position.x -= Math.sin(soldier.facing) * c.walkSpeed * dt;
-          soldier.position.z -= Math.cos(soldier.facing) * c.walkSpeed * dt;
-          pushOut(soldier.position, soldier.radius, colliders);
+          return;
+        }
+        if (Math.abs(diff) > 0.3) {
+          face(4);
+          return;
+        }
+        if (soldier.rest > 0 || wallBetween()) return;
+        if (soldier.loaded) {
+          soldier.state = 'aim';
+          soldier.timer = c.shot.aimTime * 0.8;
+          character.hold(AIM, 0, 0.3);
+        } else {
+          soldier.state = 'reload';
+          character.play(RELOAD, { loop: false, fade: 0.25, speed: c.shot.reloadSpeed });
+        }
+        return;
+      }
+
+      if (soldier.route.length) {
+        // First get inside: run through the breach, point by point, unless the hero is right there.
+        const next = soldier.route[0];
+        const gx = next.x - soldier.position.x;
+        const gz = next.z - soldier.position.z;
+        if (Math.hypot(gx, gz) < 0.9) soldier.route.shift();
+        if (distance < 3) soldier.route.length = 0;
+        if (soldier.route.length) {
+          // He comes in at a full run.
+          if (soldier.state !== 'enter') {
+            soldier.state = 'enter';
+            character.play(ADVANCE, { fade: 0.2, speed: c.enterSpeed / 2.1 });
+          }
+          run(Math.atan2(-gx, -gz), c.enterSpeed * dt);
           return;
         }
       }
-      if (heroAlive && distance > c.shot.range) {
+      if (heroAlive && distance > c.shot.range && !wallBetween()) {
         // Too far to charge: shoot if the musket is loaded, otherwise load it.
         if (Math.abs(diff) > 0.5) {
           face(4);
@@ -378,16 +449,9 @@ export async function createSoldier(scene) {
         }
       }
       if (heroAlive && distance > c.attackRange) {
-        // Advance on him, musket levelled.
-        if (soldier.state !== 'advance') {
-          soldier.state = 'advance';
-          character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 }); // legs keep time with the ground covered
-        }
-        face(5);
-        const step = Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05);
-        soldier.position.x -= Math.sin(soldier.facing) * step;
-        soldier.position.z -= Math.cos(soldier.facing) * step;
-        pushOut(soldier.position, soldier.radius, colliders);
+        // Advance on him, musket levelled, going round anything in the way.
+        running();
+        run(want, Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05));
         return;
       }
       if (heroAlive && distance < c.attackRange - 0.8) {
@@ -402,7 +466,7 @@ export async function createSoldier(scene) {
         pushOut(soldier.position, soldier.radius, colliders);
         return;
       }
-      if (soldier.state === 'advance' || soldier.state === 'retreat') {
+      if (soldier.state === 'advance' || soldier.state === 'retreat' || soldier.state === 'enter') {
         soldier.state = 'guard';
         guard(0.2);
       }

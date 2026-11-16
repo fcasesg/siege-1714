@@ -9,6 +9,17 @@ export async function createWaves(scene, breach) {
   const c = config.waves;
   const soldiers = [];
   for (let i = 0; i < c.most; i++) soldiers.push(await createSoldier(scene));
+  // The firing line: musketeers who stay outside the wall behind their gabions for the
+  // whole fight. They shoot only at a man who comes out past the breach.
+  const sentries = [];
+  for (let i = 0; i < c.sentries.posts.length; i++) sentries.push(await createSoldier(scene));
+  const postSentries = () => sentries.forEach((s, i) => {
+    s.spawn(new THREE.Vector3(c.sentries.posts[i], 0, breach.z - c.sentries.back), [], true);
+    s.facing = Math.PI; // facing the city
+    s.group.rotation.y = Math.PI;
+    s.rest = 0.4 + i * 0.5; // they do not all fire at the same instant
+  });
+  postSentries();
 
   const striking = (s) => s.active && s.alive && (s.state === 'windup' || s.state === 'lunge');
   const aiming = (s) => s.active && s.alive && s.state === 'aim';
@@ -17,15 +28,18 @@ export async function createWaves(scene, breach) {
     soldiers, // so that a soldier's shot can find the others in its path
     mayStrike: () => soldiers.filter(striking).length < c.strikers,
     mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
-    aimError: () => Math.max(c.aimBest, c.aimWorst - (waves.number - 1) * c.aimImprove),
+    aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.number - 1) * c.aimImprove)),
+    trespass: () => trespassing,
   };
-  let coverIn = c.cover.every;
+  let trespassing = false; // whether the hero has come out past the breach
+  for (const s of sentries) s.squad = squad;
   for (const s of soldiers) s.squad = squad;
 
   const toSoldier = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const waves = {
     soldiers,
+    sentries,
     number: 0, // the wave being fought (0 before the first)
     pause: c.firstDelay, // time before the next wave comes
     queue: 0, // soldiers of this wave still to come through
@@ -33,10 +47,10 @@ export async function createWaves(scene, breach) {
     cleared: false, // whether the current wave has been beaten
     onWave: null, // set by the game: called with the wave number when one begins
     onCleared: null, // set by the game: called when the last soldier of a wave falls
-    onCoverFire: null, // set by the game: called with (x, y, z, dirX, dirZ) for each covering shot
     left: () => soldiers.filter((s) => s.active && s.alive).length + waves.queue,
     restart() {
       for (const s of soldiers) s.remove();
+      postSentries();
       waves.number = 0;
       waves.pause = c.firstDelay;
       waves.queue = 0;
@@ -63,9 +77,14 @@ export async function createWaves(scene, breach) {
         waves.nextIn -= dt;
         const free = soldiers.find((s) => !s.active);
         if (waves.nextIn <= 0 && free) {
-          const start = new THREE.Vector3((Math.random() - 0.5) * 2, 0, breach.z - 7);
-          const inside = new THREE.Vector3((Math.random() - 0.5) * 8, 0, breach.z + 6 + Math.random() * 3);
-          free.spawn(start, inside);
+          // They start out of sight beyond the battery and run in through the middle of the breach.
+          const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
+          const lane = (Math.random() - 0.5) * 1.6;
+          free.spawn(start, [
+            new THREE.Vector3(lane, 0, breach.z - 4),
+            new THREE.Vector3(lane, 0, breach.z + 3.5),
+            new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
+          ]);
           waves.queue--;
           waves.nextIn = c.spacing;
         }
@@ -76,23 +95,7 @@ export async function createWaves(scene, breach) {
         if (waves.onCleared) waves.onCleared(waves.number);
       }
 
-      // While men are still coming in, their comrades outside shoot at anyone standing near the breach.
-      const coming = waves.queue > 0 || soldiers.some((s) => s.active && s.alive && s.goal);
-      const hx = hero.position.x - breach.x;
-      const hz = hero.position.z - breach.z;
-      if (coming && hero.alive && Math.hypot(hx, hz) < c.cover.reach) {
-        coverIn -= dt;
-        if (coverIn <= 0) {
-          coverIn = c.cover.every * (0.7 + Math.random() * 0.6);
-          const fromX = breach.x + (Math.random() - 0.5) * 3;
-          const fromZ = breach.z - 5;
-          const dx = hero.position.x - fromX;
-          const dz = hero.position.z - fromZ;
-          const d = Math.hypot(dx, dz) || 1;
-          if (waves.onCoverFire) waves.onCoverFire(fromX, 1.4, fromZ, dx / d, dz / d);
-          if (Math.random() < c.cover.chance) hero.takeHit(c.cover.damage, fromX, fromZ);
-        }
-      } else coverIn = Math.min(coverIn, c.cover.every * 0.5);
+      trespassing = hero.alive && hero.position.z < breach.z - c.sentries.line;
 
       // Who can the player see? (Roughly: is the soldier in front of the camera.)
       camera.getWorldDirection(forward);

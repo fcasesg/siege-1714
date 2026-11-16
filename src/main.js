@@ -29,7 +29,7 @@ rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
 const blood = createBlood(scene);
 const gunfire = createGunfire(scene);
-for (const e of enemies) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
+for (const e of [...enemies, ...waves.sentries]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
 createPanel(config);
 
 // What happens the instant a cut lands: freeze, shake, blood.
@@ -63,7 +63,6 @@ hero.onHurt = (fromX, fromZ) => {
 // Wave announcements, top of the screen.
 const waveEl = document.getElementById('wave');
 let waveShown = 0;
-waves.onCoverFire = (x, y, z, dirX, dirZ) => gunfire.fire(x, y, z, dirX, dirZ);
 waves.onWave = (n) => {
   waveEl.textContent = `Wave ${n}`;
   waveShown = 3;
@@ -127,6 +126,7 @@ function step() {
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
+  for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
   updateHud(dt);
   blood.update(dt);
   gunfire.update(dt);
