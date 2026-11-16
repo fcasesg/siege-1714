@@ -107,6 +107,16 @@ let fpsTimer = 0;
 const clock = new THREE.Clock();
 let elapsed = 0;
 function frame() {
+  // If anything goes wrong in one frame, say so in the console and carry on,
+  // rather than leaving the game frozen.
+  try {
+    step();
+  } catch (error) {
+    console.error(error);
+  }
+  requestAnimationFrame(frame);
+}
+function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
   elapsed += dt;
@@ -131,7 +141,6 @@ function frame() {
     frames = 0;
     fpsTimer = 0;
   }
-  requestAnimationFrame(frame);
 }
 frame();
 

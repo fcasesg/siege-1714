@@ -26,6 +26,23 @@ function pushOut(position, radius, colliders) {
   }
 }
 
+// How far along a level line (from x, z in direction dx, dz) a box is first met; null if never.
+function rayToBox(x, z, dx, dz, box) {
+  let near = 0;
+  let far = Infinity;
+  for (const [origin, dir, min, max] of [[x, dx, box.minX, box.maxX], [z, dz, box.minZ, box.maxZ]]) {
+    if (Math.abs(dir) < 1e-6) {
+      if (origin < min || origin > max) return null;
+      continue;
+    }
+    const a = (min - origin) / dir;
+    const b = (max - origin) / dir;
+    near = Math.max(near, Math.min(a, b));
+    far = Math.min(far, Math.max(a, b));
+  }
+  return near <= far ? near : null;
+}
+
 export async function createSoldier(scene) {
   const group = new THREE.Group();
   group.visible = false; // he waits out of sight until a wave sends him in
@@ -136,6 +153,7 @@ export async function createSoldier(scene) {
       soldier.goal = goal ? goal.clone() : null;
       soldier.facing = 0;
       group.rotation.y = 0;
+      character.stand();
       group.visible = true;
       contactShadow.setVisible(true);
       guard(0);
@@ -177,6 +195,7 @@ export async function createSoldier(scene) {
       for (const m of materials) m.emissive.setScalar(glow);
       if (!soldier.alive) {
         soldier.deadFor += dt; // his body lies where it fell until the next wave
+        character.settle(dt);
         return;
       }
       if (soldier.reacting > 0) {
@@ -242,10 +261,32 @@ export async function createSoldier(scene) {
           musket.updateWorldMatrix(true, false);
           musket.localToWorld(muzzle.set(0.53, 0.03, 0));
           if (soldier.onFire) soldier.onFire(muzzle, dirX, dirZ);
-          // The ball flies straight along his aim: it hits if the hero is in front and close to that line.
+          // The ball flies straight along his aim and strikes the first thing in its way:
+          // a wall, another soldier (crossfire), cover the hero is crouched behind, or the hero.
           const along = toHeroX * dirX + toHeroZ * dirZ;
           const aside = Math.abs(toHeroX * dirZ - toHeroZ * dirX);
-          if (along > 0 && aside < shot.spread && hero.takeHit) hero.takeHit(shot.damage, soldier.position.x, soldier.position.z);
+          let target = along > 0 && aside < shot.spread ? hero : null;
+          let reach = target ? along : Infinity;
+          for (const other of soldier.squad ? soldier.squad.soldiers : []) {
+            if (other === soldier || !other.active || !other.alive) continue;
+            const ox = other.position.x - soldier.position.x;
+            const oz = other.position.z - soldier.position.z;
+            const far = ox * dirX + oz * dirZ;
+            if (far > 0.6 && far < reach && Math.abs(ox * dirZ - oz * dirX) < 0.45) {
+              target = other;
+              reach = far;
+            }
+          }
+          for (const box of colliders) {
+            const far = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box);
+            if (far === null || far > reach) continue;
+            // A wall stops any ball. Low cover only saves a man crouched close behind it.
+            const sheltered = target === hero && hero.crouching && reach - far < 3;
+            if (!box.low || sheltered) target = null;
+          }
+          if (target === hero) {
+            if (hero.takeHit) hero.takeHit(shot.damage, soldier.position.x, soldier.position.z);
+          } else if (target) target.hit(shot.damage, soldier.position.x, soldier.position.z);
           soldier.state = 'recover';
           soldier.timer = 0.7;
         }

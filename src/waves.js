@@ -14,6 +14,7 @@ export async function createWaves(scene, breach) {
   const aiming = (s) => s.active && s.alive && s.state === 'aim';
   let sinceShot = 10;
   const squad = {
+    soldiers, // so that a soldier's shot can find the others in its path
     mayStrike: () => soldiers.filter(striking).length < c.strikers,
     mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
   };

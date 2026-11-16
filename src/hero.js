@@ -229,11 +229,13 @@ export async function createHero(scene) {
     group,
     health: config.hero.health,
     alive: true,
+    crouching: false, // down behind cover: musket balls pass over him
     onHurt: null, // set by the game: called when he is wounded
     // A soldier's blow. Returns true if it wounded him (false if he rolled through it).
     takeHit(damage, fromX, fromZ) {
       if (!hero.alive || hero.invulnerable || shield > 0) return false;
       hero.health -= damage;
+      hero.crouching = false;
       attack = null;
       heavy = null;
       dodge = null;
@@ -265,6 +267,8 @@ export async function createHero(scene) {
       dodge = null;
       hurt = 0;
       shield = 0;
+      hero.crouching = false;
+      character.stand();
       character.play('Idle_4', { fade: 0 });
     },
     character,
@@ -285,13 +289,17 @@ export async function createHero(scene) {
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
       shield = Math.max(0, shield - dt);
-      if (!hero.alive) return;
+      if (!hero.alive) {
+        character.settle(dt);
+        return;
+      }
       if (hurt > 0) {
         hurt -= dt;
         resolveCollisions(colliders, enemies);
         return;
       }
 
+      if (attack || heavy || dodge) hero.crouching = false;
       dodgeRest = Math.max(0, dodgeRest - dt);
       // A roll can interrupt the sickle combo, but not the heavy swing.
       // The heavy swing is a commitment: once it starts he cannot roll until the blade has come through.
@@ -313,6 +321,16 @@ export async function createHero(scene) {
         updateAttack(dt, input, colliders, enemies);
         if (attack) return;
       }
+
+      // Crouch (hold C or left Ctrl): he drops to one knee and stays put.
+      if (input.keys.has('KeyC') || input.keys.has('ControlLeft')) {
+        if (!hero.crouching) {
+          hero.crouching = true;
+          character.hold(config.hero.crouchPose[0], config.hero.crouchPose[1], 0.18);
+        }
+        return;
+      }
+      hero.crouching = false;
 
       const move = input.moveAxis();
       character.play(move.active ? 'Running' : 'Idle_4', { fade: 0.22 });

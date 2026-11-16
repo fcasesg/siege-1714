@@ -100,6 +100,12 @@ function makeCharacter(gltf, turns, model) {
     return key;
   }
 
+  const probe = new THREE.Vector3();
+  const restBones = [];
+  model.traverse((o) => {
+    if (o.isBone && /(Hips|Spine2|Head|LeftHand|RightHand|LeftFoot|RightFoot|LeftLeg|RightLeg)$/.test(o.name)) restBones.push(o);
+  });
+
   let current = null;
   const character = {
     model,
@@ -143,6 +149,19 @@ function makeCharacter(gltf, turns, model) {
       next.play();
       current = next;
       return next;
+    },
+    // A fallen body: ease it down (or up) until its lowest part rests on the ground.
+    // The falling animations end with the body hanging a little in the air.
+    settle(dt) {
+      let lowest = Infinity;
+      for (const bone of restBones) {
+        bone.getWorldPosition(probe);
+        lowest = Math.min(lowest, probe.y);
+      }
+      model.position.y -= (lowest - 0.1) * Math.min(1, dt * 6);
+    },
+    stand() {
+      model.position.y = 0;
     },
     // Freeze on one moment of an animation and stay there (a held pose).
     hold(name, time = 0, fade = 0.2) {

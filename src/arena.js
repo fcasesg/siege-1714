@@ -78,7 +78,8 @@ export async function createArena(scene) {
     });
     if (solid) {
       const b = new THREE.Box3().setFromObject(holder);
-      colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z });
+      // `low` marks cover a man can be shot over unless he crouches behind it.
+      colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z, low: true });
     }
     return holder;
   }
@@ -220,7 +221,7 @@ export async function createArena(scene) {
   }
 
   // Barricade across the street (the owner's model: cart, barrels and timber).
-  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2 });
+  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2, low: true });
   // One copy alone looks too neat, so a second, smaller one is thrown against it
   // at an angle, and both lean a little, as if piled up in a hurry.
   const pileA = placeModel('barricade', -0.3, backZ + 0.9, street + 1.4, { turn: 0.1, solid: false });
@@ -274,6 +275,9 @@ export async function createArena(scene) {
     placeModel('rubble_slope', side * 7.5, wallZ - 8, 10, { mirror: side > 0, solid: false });
   }
 
+  // A second barricade thrown up inside the square, facing the breach: cover to crouch behind.
+  placeModel('barricade', -5, wallZ + 22, 5.5, { turn: 0.08 });
+
   // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
   placeModel('gabions', 6.5, wallZ + 17, 3.4);
   placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
@@ -313,7 +317,7 @@ export async function createArena(scene) {
 
   // --- Fires ---------------------------------------------------------------
   const fires = [
-    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 7), 1.3, true, rand),
+    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 7), 1.3, false, rand),
     createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, rand),
   ];
 
@@ -361,6 +365,8 @@ function addSky(scene) {
 // A burning pile of timber: flames, rising embers and a flickering warm light.
 // A fire: charred logs on a bed of embers, with flames and smoke made of many
 // small soft puffs that rise, shrink and fade, plus the flickering light it casts.
+// Its light casts no shadows: that needed the whole square drawn six more times
+// every frame and cut the frame rate badly.
 const puffVertex = `
   uniform float uScale;
   attribute float aSize;
