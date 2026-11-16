@@ -49,7 +49,7 @@ export const config = {
   // The second sickle, in his left hand.
   leftSickle: {
     offset: [0, 0.08, -0.03],
-    rotation: [0, -0.8, -Math.PI / 2],
+    rotation: [Math.PI, 0.8, -Math.PI / 2], // the exact mirror image of the right hand's grip: cutting edge leads
   },
   // Power move: he whirls right round with both sickles out, cutting everyone
   // within reach three times as the blades come past. Slower to start than a
