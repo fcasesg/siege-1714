@@ -51,8 +51,9 @@ export const config = {
     length: 1.6, // butt to blade tip, in metres
     gripAt: [-0.3, 0.04], // where the hand holds the shaft, measured on the model file (near the butt, for reach)
     offset: [0, 0.1, -0.04], // seats the shaft across the palm, clear of the wrist
-    rotation: [0, 0.8, 1.0], // tilted so the blade end leads, angled a little down, as the sweep lands
-    back: { offset: [0.44, -0.45, -0.12], rotation: [0, 0, 0.9] }, // its middle rests at the middle of his back
+    rotation: [0.692, 0.068, -0.5], // how it sits in the hand outside the level part of the sweep
+    back: { offset: [0.44, -0.33, -0.12], rotation: [0, 0, 0.9] }, // its middle rests between his shoulder blades
+    strap: { halfLength: 0.33, halfDepth: 0.155, drop: -0.06, forward: 0.015 }, // the leather sling that carries it
   },
   // Heavy attack: one wide sweep of the scythe that hits everyone around him.
   heavy: {
@@ -66,6 +67,7 @@ export const config = {
     damage: 3,
     knockback: 1.4,
     lunge: 1.5,
+    level: 1, // 1 = shaft and blade are held dead level through the sweep; 0 = follow the wrist
   },
   // Dodge: a roll in the direction you are pressing (or forwards).
   dodge: {

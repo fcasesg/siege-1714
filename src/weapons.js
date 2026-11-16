@@ -34,6 +34,24 @@ export async function loadScythe() {
   return scythe;
 }
 
+// A leather sling across the chest, so the scythe on his back hangs from something.
+// It follows the same slant as the scythe's shaft.
+export function createStrap(slant) {
+  const c = config.scythe.strap;
+  const band = new THREE.Mesh(
+    new THREE.TorusGeometry(1, 0.035, 6, 40),
+    new THREE.MeshStandardMaterial({ color: 0x3a2413, roughness: 0.85 }),
+  );
+  band.scale.set(c.halfLength, c.halfDepth, c.halfLength * 0.6); // a flat oval loop
+  // Lay the loop round the body (front to back), then lean it to the slant of the shaft.
+  const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), slant + Math.PI / 2);
+  const round = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  band.quaternion.copy(lean).multiply(round);
+  band.position.set(0, c.drop, c.forward);
+  band.castShadow = true;
+  return band;
+}
+
 // The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
 export async function loadMusket() {
   const model = await loadModel('musket');
