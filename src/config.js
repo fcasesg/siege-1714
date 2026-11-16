@@ -40,7 +40,7 @@ export const config = {
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
     health: 5, // bayonet wounds he can take
-    crouchPose: ['Roll_Dodge', 1.55], // stand-in crouch: the last moment of his roll, on one knee
+    crouch: 'CrouchLookAroundBow', // his crouching animation: down low, looking about
     hurtTime: 0.4, // seconds he staggers after a wound, unable to act
     hurtShield: 0.8, // seconds after a wound in which he cannot be wounded again
   },

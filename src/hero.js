@@ -326,7 +326,7 @@ export async function createHero(scene) {
       if (input.keys.has('KeyC') || input.keys.has('ControlLeft')) {
         if (!hero.crouching) {
           hero.crouching = true;
-          character.hold(config.hero.crouchPose[0], config.hero.crouchPose[1], 0.18);
+          character.play(config.hero.crouch, { fade: 0.25 });
         }
         return;
       }
