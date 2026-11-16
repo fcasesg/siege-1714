@@ -24,11 +24,8 @@ export async function createArena(scene) {
   const surf = await loadSurfaces();
 
   // The buildings and wall pieces the owner made in Meshy. Loaded once, then copied.
-  // The two merchant houses are left out for now: their Meshy meshes came out
-  // broken (large folded triangles sticking out of the front). Put them back in
-  // this list once the owner has regenerated them.
-  const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_b'];
-  const BROKEN = ['house_merchant_a'];
+  const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_a', 'house_merchant_b'];
+  const BROKEN = []; // put a model's name here to leave it out of the rows
   const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
