@@ -13,12 +13,11 @@ export function createPanel(config) {
   combo.add(config.combo, 'aimAssist', 0, 8, 0.1).name('auto-face distance');
   combo.add(config.combo, 'knockback', 0, 1.5, 0.05).name('shove');
 
-  const heavy = gui.addFolder('Scythe sweep');
+  const heavy = gui.addFolder('Scythe swing');
   heavy.add(config.heavy, 'speed', 0.6, 2.5, 0.05).name('speed');
   heavy.add(config.heavy, 'range', 1.5, 5, 0.05).name('reach (m)');
   heavy.add(config.heavy, 'damage', 1, 6, 1).name('damage');
   heavy.add(config.heavy, 'knockback', 0, 3, 0.05).name('shove');
-  heavy.add(config.heavy, 'level', 0, 1, 0.05).name('held level');
 
   const dodge = gui.addFolder('Roll');
   dodge.add(config.dodge, 'speed', 0.8, 3, 0.05).name('speed');
