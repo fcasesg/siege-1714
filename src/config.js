@@ -73,7 +73,7 @@ export const config = {
   soldier: {
     health: 6,
     radius: 0.4,
-    turnSpeed: 2.4, // how fast he steps round to face the hero, in radians per second
+    turnSpeed: 2.0, // how fast he pivots round to face the hero, in radians per second
     turnStart: 0.5, // he only starts turning once the hero is this far off his front (about 30 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
   },

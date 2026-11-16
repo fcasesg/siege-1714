@@ -17,6 +17,8 @@ Owner's next jobs in Meshy, in this order:
 3. DONE: Bourbon infantryman. Design agreed with owner: each soldier fires his musket once while approaching, then charges with the bayonet (one shot is realistic for a 1714 reload). Build the bayonet fight first, the shot after waves. No plain standing-shot animation was found; build it from Rifle_Aim_Turn_Right.
 4. Wall pieces, tower, rubble, other houses, props, then the defenders.
 
+Owner feedback on the soldier turning (2026-11-16): instant lock-on looked fake; walking on the spot while turning looked worse. He should side-step. He has no strafe animations, so the owner is asked to add Strafe Left / Strafe Right (and a turn in place if found) in Meshy and re-download. Interim: slow eased pivot in guard stance.
+
 Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet_revised.png` (holding weapons, turned) and `city_regiment_soldier.png` (turned, arms down). Both need empty hands, facing front, arms slightly out.
 
 All 25 concept pictures are in `assets-src/concepts/`; originals of the 3D files go in `assets-src/models/` (neither folder is in git, do not delete). Files the game uses are copied to `public/assets/models/`.

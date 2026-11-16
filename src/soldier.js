@@ -84,22 +84,18 @@ export async function createSoldier(scene, position) {
       }
       if (soldier.reacting > 0) return; // no turning while he is flinching
 
-      // Face the hero the way a man does: ignore small changes, and when the hero
-      // has moved well round him, step round at a limited speed instead of swivelling.
+      // Face the hero: ignore small changes; when the hero has moved well round him,
+      // pivot in his guard stance, easing in and out. Interim until he has
+      // side-step animations (he has none yet, and walking on the spot looked wrong).
       const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
       const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
-      if (!soldier.turning && Math.abs(diff) > config.soldier.turnStart) {
-        soldier.turning = true;
-        character.play('Walking', { fade: 0.2, speed: 1.1 });
-      }
+      if (!soldier.turning && Math.abs(diff) > config.soldier.turnStart) soldier.turning = true;
       if (soldier.turning) {
-        const step = Math.min(Math.abs(diff), config.soldier.turnSpeed * dt);
-        soldier.facing += Math.sign(diff) * step;
+        // Slower as he gets close to facing the hero, so the pivot settles instead of stopping dead.
+        const rate = Math.min(config.soldier.turnSpeed, 0.4 + Math.abs(diff) * 3);
+        soldier.facing += Math.sign(diff) * Math.min(Math.abs(diff), rate * dt);
         group.rotation.y = soldier.facing;
-        if (Math.abs(diff) < 0.06) {
-          soldier.turning = false;
-          character.play('Combat_Stance', { fade: 0.3 });
-        }
+        if (Math.abs(diff) < 0.03) soldier.turning = false;
       }
     },
   };
