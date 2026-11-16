@@ -62,12 +62,12 @@ export const config = {
   },
   // "Feel": the small tricks that make a hit look and feel heavy.
   feel: {
-    hitStop: 0.06, // seconds the fight freezes when a cut lands
-    finisherHitStop: 0.13, // longer freeze on the third cut
-    shake: 0.05, // how far the camera jolts on a hit, in metres
-    finisherShake: 0.12,
-    flash: 0.12, // seconds the soldier glows pale after being hit
-    blood: 12, // droplets per hit
+    hitStop: 0.05, // seconds the fight freezes when a cut lands
+    finisherHitStop: 0.1, // longer freeze on the third cut
+    shake: 0.03, // how far the camera jolts on a hit, in metres
+    finisherShake: 0.07,
+    flash: 0, // seconds the soldier glows pale after being hit (off: the owner found it unrealistic)
+    blood: 6, // droplets per hit
     finisherKnockback: 0.9, // the third cut shoves much further
   },
   soldier: {

@@ -37,7 +37,7 @@ hero.onHit = (soldier, finisher) => {
   const dx = soldier.position.x - hero.position.x;
   const dz = soldier.position.z - hero.position.z;
   const d = Math.hypot(dx, dz) || 1;
-  blood.burst(soldier.position.x, 1.15, soldier.position.z, dx / d, dz / d, finisher ? f.blood * 2 : f.blood);
+  blood.burst(soldier.position.x - (dx / d) * 0.2, 1.2, soldier.position.z - (dz / d) * 0.2, dx / d, dz / d, finisher ? f.blood * 2 : f.blood);
 };
 
 window.addEventListener('resize', () => {
