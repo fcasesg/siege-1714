@@ -29,6 +29,8 @@ export async function createSoldier(scene, position) {
     alive: true,
     deadFor: 0,
     reacting: 0, // time left in the flinch animation
+    facing: 0, // which way he faces, as an angle
+    turning: false, // true while he is stepping round to face the hero
     flash: 0, // time left glowing pale after a hit
     shove: new THREE.Vector3(), // distance still to slide back after a hit
     // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
@@ -40,6 +42,7 @@ export async function createSoldier(scene, position) {
       const d = Math.hypot(dx, dz) || 1;
       soldier.shove.set((dx / d) * push, 0, (dz / d) * push);
       soldier.flash = config.feel.flash;
+      soldier.turning = false;
       if (soldier.health <= 0) {
         soldier.alive = false;
         soldier.deadFor = 0;
@@ -79,8 +82,25 @@ export async function createSoldier(scene, position) {
         soldier.reacting -= dt;
         if (soldier.reacting <= 0) character.play('Combat_Stance', { fade: 0.25 });
       }
-      // Keep facing the hero.
-      group.rotation.y = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
+      if (soldier.reacting > 0) return; // no turning while he is flinching
+
+      // Face the hero the way a man does: ignore small changes, and when the hero
+      // has moved well round him, step round at a limited speed instead of swivelling.
+      const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
+      const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
+      if (!soldier.turning && Math.abs(diff) > config.soldier.turnStart) {
+        soldier.turning = true;
+        character.play('Walking', { fade: 0.2, speed: 1.1 });
+      }
+      if (soldier.turning) {
+        const step = Math.min(Math.abs(diff), config.soldier.turnSpeed * dt);
+        soldier.facing += Math.sign(diff) * step;
+        group.rotation.y = soldier.facing;
+        if (Math.abs(diff) < 0.06) {
+          soldier.turning = false;
+          character.play('Combat_Stance', { fade: 0.3 });
+        }
+      }
     },
   };
   return soldier;
