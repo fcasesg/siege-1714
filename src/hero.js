@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { config } from './config.js';
-import { loadCharacter } from './character.js';
+import { loadCharacter, addContactShadow } from './character.js';
 import { createSickle, attachToHand } from './weapons.js';
 
 // The Segador: the animated character the player controls.
@@ -14,6 +14,8 @@ export async function createHero(scene) {
   character.play('Idle_4');
   const sickle = createSickle();
   const sickleHolder = attachToHand(character, sickle);
+
+  const contactShadow = addContactShadow(scene, character);
 
   let attack = null; // the combo in progress: { action, step, queued, landed }
 
@@ -138,6 +140,10 @@ export async function createHero(scene) {
     hits: 0, // cuts that have landed (handy for testing)
     attacking: () => attack !== null,
     update(dt, input, cameraYaw, colliders = [], enemies = []) {
+      hero.step(dt, input, cameraYaw, colliders, enemies);
+      contactShadow.update();
+    },
+    step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
 
       if (!attack && input.attackPressed) startCut(0);

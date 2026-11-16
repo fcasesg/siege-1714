@@ -41,7 +41,7 @@ export const config = {
   // The sickle in the hero's right hand (a code-built stand-in until the real one arrives).
   sickle: {
     offset: [0, 0.08, -0.03], // where the grip sits relative to the wrist
-    rotation: [0, 0, Math.PI / 2], // how the sickle is turned in the hand
+    rotation: [0, 0.8, Math.PI / 2], // how the sickle is turned in the hand
   },
   // Fast attack: three chained sickle cuts, all taken from one animation.
   combo: {

@@ -70,3 +70,53 @@ export async function loadCharacter(url) {
   };
   return character;
 }
+
+// Soft dark patches on the ground under a character's body and feet.
+// Without them a figure standing in shade looks like it is floating.
+let blobTexture = null;
+function getBlobTexture() {
+  if (blobTexture) return blobTexture;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(0,0,0,1)');
+  grad.addColorStop(0.5, 'rgba(0,0,0,0.55)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+  blobTexture = new THREE.CanvasTexture(c);
+  return blobTexture;
+}
+
+export function addContactShadow(scene, character) {
+  const make = (size, strength) => {
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({ map: getBlobTexture(), transparent: true, opacity: strength, depthWrite: false, fog: false }),
+    );
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.renderOrder = 1;
+    mesh.userData.strength = strength;
+    scene.add(mesh);
+    return mesh;
+  };
+  const body = make(1.3, 0.5);
+  const feet = ['LeftFoot', 'RightFoot'].map((n) => ({ bone: character.bone(n), blob: make(0.5, 0.75) }));
+  const hips = character.bone('Hips');
+  const p = new THREE.Vector3();
+  return {
+    update() {
+      hips.getWorldPosition(p);
+      body.position.set(p.x, 0.02, p.z);
+      for (const f of feet) {
+        if (!f.bone) continue;
+        f.bone.getWorldPosition(p);
+        f.blob.position.set(p.x, 0.025, p.z);
+        // The ankle sits about 10 cm up when the foot is planted; fade the patch as the foot lifts.
+        const lift = Math.max(0, p.y - 0.11);
+        f.blob.material.opacity = f.blob.userData.strength * Math.max(0, 1 - lift / 0.3);
+      }
+    },
+  };
+}

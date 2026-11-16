@@ -8,7 +8,8 @@ Meshy recipe that works (owner is on the Pro plan; downloads and the full animat
 - Rig: accept centred, facing front, 1.75 m. Markers: chin on the chin; GROIN AT BELT/HIP HEIGHT (as in Meshy's orc example), not where the legs split. Placing it low gave a broken rig.
 - Animate section (left sidebar): search a motion name, hover the card, "+ Add". Adding cost no credits. At least 20 animations fit on one model. An occasional "Fail to add animation" error is a one-off; retry or pick another variant.
 - Download: format glb, skeleton template Mixamo, Animation "All Added", Single file on, Rigged Character on.
-- The file has Mixamo bone names (mixamorig:Hips ... RightHand), 24 bones, no fingers. All Meshy characters should share this skeleton, so animations can probably be reused across characters in the game (not tested yet).
+- The file has Mixamo bone names (mixamorig:Hips ... RightHand), 24 bones, no fingers. Owner feedback fixed same day: sickle redrawn to the outline of `sickle.png` and held so the blade stays clear of the trousers; soft ground shadows under characters (`addContactShadow` in `src/character.js`) because they looked like they floated in shade (feet were in fact on the ground). Blade material note: high metalness renders black here because the scene has no reflection map.
+- All Meshy characters should share this skeleton, so animations can probably be reused across characters in the game (not tested yet).
 
 Owner's next jobs in Meshy, in this order:
 1. One house (`house_merchant_b.png`), no rigging, GLB into `assets-src/models/house_merchant.glb`. This tests whether generated buildings look good in the game.

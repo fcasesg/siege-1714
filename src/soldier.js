@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { config } from './config.js';
-import { loadCharacter } from './character.js';
+import { loadCharacter, addContactShadow } from './character.js';
 
 // A practice soldier who stands still and takes hits.
 // Stand-in: he borrows the hero's body, lightened, with a black tricorn,
@@ -21,6 +21,7 @@ export async function createSoldier(scene, position) {
   addTricorn(character);
   character.play('Combat_Stance');
 
+  const contactShadow = addContactShadow(scene, character);
   const home = position.clone();
   const soldier = {
     group,
@@ -50,6 +51,10 @@ export async function createSoldier(scene, position) {
       }
     },
     update(dt, heroPosition) {
+      soldier.step(dt, heroPosition);
+      contactShadow.update();
+    },
+    step(dt, heroPosition) {
       character.update(dt);
       if (!soldier.alive) {
         soldier.deadFor += dt;
