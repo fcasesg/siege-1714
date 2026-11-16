@@ -34,6 +34,16 @@ export async function createArena(scene) {
   await Promise.all([...HOUSES, ...DAMAGED, ...WALLS, ...PROPS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
     models[name] = await loadModel(name);
   }));
+  // The older house files (made with Meshy's low-detail setting) carry wrong
+  // surface directions, which made doors and walls look glazed or folded. Lighting
+  // each flat face by its true direction instead hides most of that.
+  for (const name of ['house_artisan_a', 'house_artisan_b', 'house_damaged_a']) {
+    models[name].traverse((o) => {
+      if (!o.isMesh) return;
+      o.material.flatShading = true;
+      o.material.needsUpdate = true;
+    });
+  }
   // Size of a model as it comes in the file (they are all about 1 unit along their longest side).
   const sizeOf = (name) => models[name].userData.box.getSize(new THREE.Vector3());
   // A copy of a model, stretched to (sx, sy, sz), standing on the ground, centred

@@ -48,11 +48,11 @@ export const config = {
   },
   // The scythe: carried on his back, taken in hand for the heavy attack.
   scythe: {
-    length: 1.9, // butt to blade tip, in metres
+    length: 1.6, // butt to blade tip, in metres
     gripAt: [-0.17, 0.04], // where the hand holds the shaft, measured on the model file
     offset: [0, 0.08, -0.03],
-    rotation: [0, 0.8, Math.PI / 2],
-    back: { offset: [0.22, -0.31, -0.2], rotation: [0, 0, 0.5] }, // how it hangs across his back
+    rotation: [0, 0.8, 1.171], // tilted so the shaft lies level at the moment of the sweep
+    back: { offset: [0.23, -0.19, -0.12], rotation: [0, 0, 0.9] }, // how it lies across his back
   },
   // Heavy attack: one wide sweep of the scythe that hits everyone around him.
   heavy: {
