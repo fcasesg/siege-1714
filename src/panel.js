@@ -13,6 +13,17 @@ export function createPanel(config) {
   combo.add(config.combo, 'aimAssist', 0, 8, 0.1).name('auto-face distance');
   combo.add(config.combo, 'knockback', 0, 1.5, 0.05).name('shove');
 
+  const heavy = gui.addFolder('Scythe sweep');
+  heavy.add(config.heavy, 'speed', 0.6, 2.5, 0.05).name('speed');
+  heavy.add(config.heavy, 'range', 1.5, 5, 0.05).name('reach (m)');
+  heavy.add(config.heavy, 'damage', 1, 6, 1).name('damage');
+  heavy.add(config.heavy, 'knockback', 0, 3, 0.05).name('shove');
+
+  const dodge = gui.addFolder('Roll');
+  dodge.add(config.dodge, 'speed', 0.8, 3, 0.05).name('speed');
+  dodge.add(config.dodge, 'distance', 1.5, 8, 0.1).name('distance (m)');
+  dodge.add(config.dodge, 'cooldown', 0, 1.5, 0.05).name('pause before next');
+
   const feel = gui.addFolder('Feel');
   feel.add(config.feel, 'hitStop', 0, 0.25, 0.01).name('freeze on hit (s)');
   feel.add(config.feel, 'finisherHitStop', 0, 0.4, 0.01).name('freeze on 3rd cut');

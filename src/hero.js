@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
-import { loadSickle, attachToHand } from './weapons.js';
+import { loadSickle, loadScythe, attachToHand } from './weapons.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -14,10 +14,21 @@ export async function createHero(scene) {
   character.play('Idle_4');
   const sickle = await loadSickle();
   const sickleHolder = attachToHand(character, sickle);
+  // The scythe hangs across his back until the heavy attack, when it moves to his hand.
+  const scythe = await loadScythe();
+  const scytheOnBack = attachToHand(character, scythe, config.scythe.back, 'Spine2');
+  const scytheInHand = attachToHand(character, null, config.scythe);
+  function wieldScythe(inHand) {
+    (inHand ? scytheInHand : scytheOnBack).add(scythe);
+    sickle.visible = !inHand;
+  }
 
   const contactShadow = addContactShadow(scene, character);
 
   let attack = null; // the combo in progress: { action, step, queued, landed }
+  let heavy = null; // the scythe sweep in progress: { action, landed }
+  let dodge = null; // the roll in progress: { action, dirX, dirZ }
+  let dodgeRest = 0; // time left before he can roll again
 
   // Push the hero back out of anything solid: walls (boxes) and soldiers (circles).
   function resolveCollisions(colliders, enemies) {
@@ -132,6 +143,83 @@ export async function createHero(scene) {
     }
   }
 
+  function startHeavy() {
+    const c = config.heavy;
+    attack = null;
+    wieldScythe(true);
+    const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed });
+    action.time = c.start;
+    heavy = { action, landed: false };
+  }
+
+  function updateHeavy(dt, colliders, enemies) {
+    const c = config.heavy;
+    const t = heavy.action.time;
+    const target = nearestEnemy(enemies, config.combo.aimAssist);
+    if (target && !heavy.landed) turnToward(angleTo(target.position.x, target.position.z), dt, 12);
+    if (!heavy.landed && t > c.hit - 0.3) {
+      const tooClose = target && Math.hypot(target.position.x - hero.position.x, target.position.z - hero.position.z) < 1.6;
+      if (!tooClose) {
+        hero.position.x -= Math.sin(hero.facing) * c.lunge * dt;
+        hero.position.z -= Math.cos(hero.facing) * c.lunge * dt;
+        resolveCollisions(colliders, enemies);
+      }
+    }
+    if (!heavy.landed && t >= c.hit) {
+      heavy.landed = true;
+      for (const e of enemies) {
+        if (!e.alive) continue;
+        const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
+        if (d > c.range + e.radius) continue;
+        if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
+        e.hit(c.damage, hero.position.x, hero.position.z, c.knockback);
+        hero.hits++;
+        if (hero.onHit) hero.onHit(e, true);
+      }
+    }
+    if (t >= c.end || !heavy.action.isRunning()) endHeavy();
+  }
+
+  function endHeavy() {
+    heavy = null;
+    wieldScythe(false);
+  }
+
+  function startDodge(input, cameraYaw) {
+    const c = config.dodge;
+    attack = null;
+    if (heavy) endHeavy();
+    // Roll the way the keys point; with no key held, roll forwards.
+    const move = input.moveAxis();
+    let dirX = -Math.sin(hero.facing);
+    let dirZ = -Math.cos(hero.facing);
+    if (move.active) {
+      const sin = Math.sin(cameraYaw);
+      const cos = Math.cos(cameraYaw);
+      dirX = move.x * cos - move.y * sin;
+      dirZ = -move.x * sin - move.y * cos;
+    }
+    hero.facing = Math.atan2(-dirX, -dirZ);
+    group.rotation.y = hero.facing;
+    const action = character.play(c.clip, { loop: false, fade: 0.08, speed: c.speed });
+    action.time = c.start;
+    dodge = { action, dirX, dirZ };
+    hero.invulnerable = true;
+  }
+
+  function updateDodge(dt, colliders, enemies) {
+    const c = config.dodge;
+    const speed = (c.distance * c.speed) / (c.end - c.start);
+    hero.position.x += dodge.dirX * speed * dt;
+    hero.position.z += dodge.dirZ * speed * dt;
+    resolveCollisions(colliders, enemies);
+    if (dodge.action.time >= c.end || !dodge.action.isRunning()) {
+      dodge = null;
+      dodgeRest = c.cooldown;
+      hero.invulnerable = false;
+    }
+  }
+
   const hero = {
     group,
     character,
@@ -141,13 +229,30 @@ export async function createHero(scene) {
     facing: 0, // which way he faces, as an angle
     hits: 0, // cuts that have landed (handy for testing)
     onHit: null, // set by the game: called with (soldier, isFinisher) each time a cut lands
-    attacking: () => attack !== null,
+    invulnerable: false, // true while rolling: blows pass through him
+    scythe,
+    attacking: () => attack !== null || heavy !== null,
+    dodging: () => dodge !== null,
     update(dt, input, cameraYaw, colliders = [], enemies = []) {
       hero.step(dt, input, cameraYaw, colliders, enemies);
       contactShadow.update();
     },
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
+
+      dodgeRest = Math.max(0, dodgeRest - dt);
+      // A roll can interrupt anything except another roll.
+      if (input.dodgePressed && !dodge && dodgeRest === 0) startDodge(input, cameraYaw);
+      if (dodge) {
+        updateDodge(dt, colliders, enemies);
+        if (dodge) return;
+      }
+
+      if (!heavy && !attack && input.heavyPressed) startHeavy();
+      if (heavy) {
+        updateHeavy(dt, colliders, enemies);
+        if (heavy) return;
+      }
 
       if (!attack && input.attackPressed) startCut(0);
       if (attack) {

@@ -23,7 +23,7 @@ Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet
 
 All 25 concept pictures are in `assets-src/concepts/`; originals of the 3D files go in `assets-src/models/` (neither folder is in git, do not delete). Files the game uses are copied to `public/assets/models/`.
 
-Claude's next jobs: step 7, dodge (Roll_Dodge) and the scythe sweep (candidates: Axe_Spin_Attack, swing peaks at 0.9 s; Charged_Slash, peaks at 1.2 s). Swap in the real sickle, scythe and infantryman when they arrive; replace code-built buildings with generated pieces.
+Claude's next jobs: step 8 (soldier attacks with the bayonet, hero health, death, restart). Done already: step 7, dodge (Roll_Dodge) and the scythe sweep (candidates: Axe_Spin_Attack, swing peaks at 0.9 s; Charged_Slash, peaks at 1.2 s). Swap in the real sickle, scythe and infantryman when they arrive; replace code-built buildings with generated pieces.
 
 ## Decided (2026-11-15)
 - Setting: 1714 siege of Barcelona. Historically realistic in setting, uniforms, weapons and place.
@@ -70,7 +70,7 @@ Build steps (tick as done)
   - Fact to remember: the whole Ribera quarter behind the breach, including the convent, was demolished after 1714 for the Ciutadella. It cannot be photographed; Google Maps shows the modern city and its images cannot be used in the game anyway. The main breach (Bretxa Reial) was over 100 m long.
 - [x] 5. Sickle combo on one standing soldier (stand-in sickle and soldier; owner has not played it yet)
 - [x] 6. Feel pack + tuning panel: freeze on hit, camera shake, pale flash, blood droplets, bigger shove and freeze on the third cut; "Tuning" panel top right (press Esc to free the mouse first). Slider values reset on reload; keepers get copied into `src/config.js`. Owner's verdict on the first version: the white flash and the blood spray looked unrealistic. Now: flash off, blood is a few small dark drops along the cut that leave stains on the cobbles, freeze and shake reduced. Keep hit effects restrained and physical; no glows.
-- [ ] 7. Dodge and scythe sweep
+- [x] 7. Dodge and scythe sweep (2026-11-16). Space rolls 4 m the way the keys point (forwards with no key), cancels any attack, and sets `hero.invulnerable` for step 8. Right click (or K) is the scythe sweep: Axe_Spin_Attack, reach 2.9 m, nearly all round, 3 damage, big shove. The scythe hangs on his back (Spine2 bone) and moves to his right hand for the sweep while the sickle is hidden. Numbers in `config.heavy`, `config.dodge`, `config.scythe`; sliders in the Tuning panel. Tested from code only; owner has not played it. Unchecked: how the roll and the sweep look in motion, and the scythe's position on the back after the last nudge.
 - [ ] 8. One bayonet soldier, hero health, death, restart
 - [ ] 9. Waves (2–3 attack at once; soldiers out of view attack less)
 - [ ] 9b. Allies: a small group of Coronela militia fighting beside the hero

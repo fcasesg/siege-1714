@@ -196,7 +196,17 @@ export async function createArena(scene) {
   }
 
   // A house closes the far end of the street, so it does not open onto empty sky.
-  house(0, backZ + 13, Math.PI, 'house_merchant_a', 10);
+  // Three of them side by side at their natural width, so none is stretched and
+  // no sky shows past their edges from anywhere in the square.
+  {
+    const names = ['house_artisan_b', 'house_merchant_b', 'house_merchant_a'];
+    const widths = names.map((n) => sizeOf(n).x * scaleFor(n));
+    let x = -widths.reduce((sum, w) => sum + w, 0) / 2;
+    names.forEach((n, i) => {
+      house(x + widths[i] / 2, backZ + 13, Math.PI, n, widths[i]);
+      x += widths[i];
+    });
+  }
 
   // Barricade across the street (the owner's model: cart, barrels and timber).
   colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2 });

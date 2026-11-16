@@ -18,6 +18,22 @@ export async function loadSickle() {
   return sickle;
 }
 
+// The scythe, laid out the same way as the sickle: grip at the centre, shaft
+// running "up" towards the blade.
+export async function loadScythe() {
+  const model = await loadModel('scythe');
+  const c = config.scythe;
+  model.rotation.y = Math.PI;
+  model.position.set(-c.gripAt[0], -c.gripAt[1], 0);
+  const turned = new THREE.Group();
+  turned.add(model);
+  turned.rotation.z = Math.PI / 2;
+  turned.scale.setScalar(c.length / 0.95);
+  const scythe = new THREE.Group();
+  scythe.add(turned);
+  return scythe;
+}
+
 // The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
 export async function loadMusket() {
   const model = await loadModel('musket');
@@ -50,8 +66,8 @@ export function holdInBothHands(character, gun, c = config.musket) {
 }
 
 // Fix an object into a character's hand so it follows every animation.
-export function attachToHand(character, object, grip = config.sickle) {
-  const hand = character.bone('RightHand');
+export function attachToHand(character, object, grip = config.sickle, boneName = 'RightHand') {
+  const hand = character.bone(boneName);
   if (!hand) return null;
   // The character file is built in centimetres; cancel that so the weapon keeps its real size.
   character.model.updateWorldMatrix(true, true);
@@ -60,7 +76,7 @@ export function attachToHand(character, object, grip = config.sickle) {
   holder.scale.setScalar(1 / s);
   holder.position.fromArray(grip.offset).divideScalar(s);
   holder.rotation.fromArray(grip.rotation);
-  holder.add(object);
+  if (object) holder.add(object);
   hand.add(holder);
   return holder;
 }

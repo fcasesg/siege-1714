@@ -8,6 +8,8 @@ export function createInput(canvas) {
     lookY: 0,
     captured: false,
     attackPressed: false, // left click (or J) since last frame
+    heavyPressed: false, // right click (or K) since last frame
+    dodgePressed: false, // space since last frame
     // Movement as a pair of numbers: x = right/left, y = forward/back.
     moveAxis() {
       const x = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
@@ -19,11 +21,18 @@ export function createInput(canvas) {
       input.lookX = 0;
       input.lookY = 0;
       input.attackPressed = false;
+      input.heavyPressed = false;
+      input.dodgePressed = false;
     },
   };
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyJ' && !e.repeat) input.attackPressed = true;
+    if (e.code === 'KeyK' && !e.repeat) input.heavyPressed = true;
+    if (e.code === 'Space' && !e.repeat) {
+      input.dodgePressed = true;
+      e.preventDefault();
+    }
     keys.add(e.code);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -44,6 +53,7 @@ export function createInput(canvas) {
   });
   canvas.addEventListener('mousedown', (e) => {
     if (input.captured && e.button === 0) input.attackPressed = true;
+    if (input.captured && e.button === 2) input.heavyPressed = true;
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 

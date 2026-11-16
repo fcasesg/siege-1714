@@ -46,6 +46,36 @@ export const config = {
     offset: [0, 0.08, -0.03], // where the grip sits relative to the wrist
     rotation: [0, 0.8, Math.PI / 2], // how the sickle is turned in the hand
   },
+  // The scythe: carried on his back, taken in hand for the heavy attack.
+  scythe: {
+    length: 1.9, // butt to blade tip, in metres
+    gripAt: [-0.17, 0.04], // where the hand holds the shaft, measured on the model file
+    offset: [0, 0.08, -0.03],
+    rotation: [0, 0.8, Math.PI / 2],
+    back: { offset: [0.22, -0.31, -0.2], rotation: [0, 0, 0.5] }, // how it hangs across his back
+  },
+  // Heavy attack: one wide sweep of the scythe that hits everyone around him.
+  heavy: {
+    clip: 'Axe_Spin_Attack',
+    speed: 1.15,
+    start: 0.25, // where the swing starts in the animation
+    hit: 0.95, // the moment the blade comes round
+    end: 1.7,
+    range: 2.9, // much longer reach than the sickle
+    arc: 2.6, // half-width of the sweep in radians: nearly all the way round
+    damage: 3,
+    knockback: 1.4,
+    lunge: 1.5,
+  },
+  // Dodge: a roll in the direction you are pressing (or forwards).
+  dodge: {
+    clip: 'Roll_Dodge',
+    speed: 1.7,
+    start: 0.3,
+    end: 1.45,
+    distance: 4.0, // metres covered by the roll
+    cooldown: 0.25, // pause before he can roll again
+  },
   // The soldier's musket with fixed bayonet.
   musket: {
     length: 1.9, // butt to bayonet tip, in metres
