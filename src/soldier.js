@@ -6,7 +6,8 @@ import { loadMusket, holdInBothHands } from './weapons.js';
 // The Bourbon line infantryman (off-white coat, red cuffs, black tricorn).
 // He advances on the hero, stops, draws back and lunges with the bayonet.
 const GUARD = 'Rifle_Turn_Left'; // its first moment is a two-handed low guard
-const ADVANCE = 'Rifle_Charge_inplace'; // running with the musket levelled
+const ADVANCE = 'Run_and_Shoot'; // running with the musket held in both hands
+const LUNGE = 'Rifle_Charge'; // the bayonet charge
 const RETREAT = 'Walk_Backward_While_Shooting'; // stepping back with the musket up
 
 // Push a round body back out of any solid box it has walked into.
@@ -150,7 +151,7 @@ export async function createSoldier(scene, position) {
           soldier.state = 'lunge';
           soldier.timer = c.lungeTime;
           soldier.struck = false;
-          character.play(ADVANCE, { fade: 0.06, speed: 1.6 });
+          character.play(LUNGE, { fade: 0.06, speed: 1 });
         }
         return;
       }
@@ -199,7 +200,7 @@ export async function createSoldier(scene, position) {
         // Advance on him, musket levelled.
         if (soldier.state !== 'advance') {
           soldier.state = 'advance';
-          character.play(ADVANCE, { fade: 0.2, speed: 0.75 });
+          character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 }); // legs keep time with the ground covered
         }
         face(5);
         const step = Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05);
@@ -212,7 +213,7 @@ export async function createSoldier(scene, position) {
         // Too close to use the bayonet: give ground, musket up, until there is room again.
         if (soldier.state !== 'retreat') {
           soldier.state = 'retreat';
-          character.play(RETREAT, { fade: 0.2, speed: 1.1 });
+          character.play(RETREAT, { fade: 0.2, speed: c.backSpeed / 0.9 });
         }
         face(5);
         soldier.position.x += Math.sin(soldier.facing) * c.backSpeed * dt;

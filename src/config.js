@@ -122,8 +122,8 @@ export const config = {
     turnStart: 0.7, // he only turns once the hero is this far off his front (about 40 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
-    walkSpeed: 2.3, // how fast he advances on the hero
-    backSpeed: 1.5, // how fast he gives ground when the hero is on top of him
+    walkSpeed: 2.4, // how fast he advances on the hero, in metres per second
+    backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance
     windup: 0.6, // seconds he draws back before the lunge: the warning to roll
