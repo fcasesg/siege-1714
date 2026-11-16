@@ -222,6 +222,7 @@ export async function createHero(scene) {
     }
   }
 
+  let sinceHit = 99; // seconds since he was last wounded
   let hurt = 0; // time left staggering after a wound
   let shield = 0; // time left in which he cannot be wounded again
 
@@ -235,6 +236,7 @@ export async function createHero(scene) {
     takeHit(damage, fromX, fromZ) {
       if (!hero.alive || hero.invulnerable || shield > 0) return false;
       hero.health -= damage;
+      sinceHit = 0;
       hero.crouching = false;
       attack = null;
       heavy = null;
@@ -259,6 +261,7 @@ export async function createHero(scene) {
     // Back on his feet at a given spot, unhurt.
     reset(position) {
       hero.health = config.hero.health;
+      sinceHit = 99;
       hero.alive = true;
       hero.invulnerable = false;
       hero.position.copy(position);
@@ -289,6 +292,9 @@ export async function createHero(scene) {
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
       shield = Math.max(0, shield - dt);
+      // Left alone for a few seconds, he gets his strength back.
+      sinceHit += dt;
+      if (hero.alive && sinceHit > config.hero.regenDelay) hero.health = Math.min(config.hero.health, hero.health + config.hero.regenRate * dt);
       if (!hero.alive) {
         character.settle(dt);
         return;

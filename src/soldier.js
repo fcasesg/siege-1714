@@ -156,6 +156,7 @@ export async function createSoldier(scene) {
       soldier.loaded = true;
       soldier.reacting = 0;
       soldier.turning = null;
+      soldier.deadFor = 0;
       soldier.route = route.map((p) => p.clone());
       soldier.sentry = sentry;
       soldier.blocked = 0;
@@ -301,7 +302,7 @@ export async function createSoldier(scene) {
           }
           if (target === hero) {
             if (hero.takeHit) hero.takeHit(shot.damage, soldier.position.x, soldier.position.z);
-          } else if (target) target.hit(shot.damage, soldier.position.x, soldier.position.z);
+          } else if (target) target.hit(3, soldier.position.x, soldier.position.z); // a ball takes half a soldier's health
           soldier.state = 'recover';
           soldier.timer = 0.7;
         }

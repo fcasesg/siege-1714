@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { createSoldier } from './soldier.js';
 
-// The wave director: sends soldiers in through the breach in groups, each group
-// larger than the last, and keeps the fight fair: only a couple may strike at
+// The assault director: keeps soldiers coming in through the breach without a
+// break, more of them at once as time goes on, and keeps the fight fair: only a couple may strike at
 // once, only one may shoot at a time, and soldiers the player cannot see hold back.
 export async function createWaves(scene, breach) {
   const c = config.waves;
   const soldiers = [];
-  for (let i = 0; i < c.most; i++) soldiers.push(await createSoldier(scene));
+  // A few more than can fight at once, so that fresh men can come in while the fallen still lie there.
+  for (let i = 0; i < c.most + 3; i++) soldiers.push(await createSoldier(scene));
   // The firing line: musketeers who stay outside the wall behind their gabions for the
   // whole fight. They shoot only at a man who comes out past the breach.
   const sentries = [];
@@ -26,9 +27,9 @@ export async function createWaves(scene, breach) {
   let sinceShot = 10;
   const squad = {
     soldiers, // so that a soldier's shot can find the others in its path
-    mayStrike: () => soldiers.filter(striking).length < c.strikers,
+    mayStrike: () => soldiers.filter(striking).length < c.strikers + (waves.strength() >= 6 ? 1 : 0),
     mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
-    aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.number - 1) * c.aimImprove)),
+    aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.strength() - c.first) * c.aimImprove)),
     trespass: () => trespassing,
   };
   let trespassing = false; // whether the hero has come out past the breach
@@ -40,59 +41,47 @@ export async function createWaves(scene, breach) {
   const waves = {
     soldiers,
     sentries,
-    number: 0, // the wave being fought (0 before the first)
-    pause: c.firstDelay, // time before the next wave comes
-    queue: 0, // soldiers of this wave still to come through
-    nextIn: 0,
-    cleared: false, // whether the current wave has been beaten
-    onWave: null, // set by the game: called with the wave number when one begins
-    onCleared: null, // set by the game: called when the last soldier of a wave falls
-    left: () => soldiers.filter((s) => s.active && s.alive).length + waves.queue,
+    time: 0, // seconds the assault has lasted
+    kills: 0, // soldiers the hero has cut down
+    nextIn: c.firstDelay, // time before another man may come through
+    // How many soldiers should be on the field at once right now.
+    strength: () => Math.min(c.most, c.first + Math.floor(waves.time / c.another)),
+    fighting: () => soldiers.filter((s) => s.active && s.alive).length,
     restart() {
       for (const s of soldiers) s.remove();
       postSentries();
-      waves.number = 0;
-      waves.pause = c.firstDelay;
-      waves.queue = 0;
-      waves.cleared = false;
+      waves.time = 0;
+      waves.kills = 0;
+      waves.nextIn = c.firstDelay;
     },
     update(dt, hero, camera) {
       sinceShot += dt;
       if (soldiers.some(aiming)) sinceShot = 0;
+      if (hero.alive) waves.time += dt;
 
-      // Between waves: wait, then clear the fallen and send the next group.
-      if (waves.queue === 0 && waves.left() === 0 && hero.alive && (waves.number === 0 || waves.cleared)) {
-        waves.pause -= dt;
-        if (waves.pause <= 0) {
-          waves.number++;
-          for (const s of soldiers) s.remove();
-          waves.queue = Math.min(c.most, c.first + Math.floor((waves.number - 1) * c.growth));
-          waves.nextIn = 0;
-          waves.cleared = false;
-          if (waves.onWave) waves.onWave(waves.number);
+      // Count the fallen, and clear each body away after it has lain a while.
+      for (const s of soldiers) {
+        if (!s.active || s.alive) continue;
+        if (!s.counted) {
+          s.counted = true;
+          waves.kills++;
         }
+        if (s.deadFor > c.bodies) s.remove();
       }
-      // They come through the breach one after another.
-      if (waves.queue > 0) {
-        waves.nextIn -= dt;
-        const free = soldiers.find((s) => !s.active);
-        if (waves.nextIn <= 0 && free) {
-          // They start out of sight beyond the battery and run in through the middle of the breach.
-          const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
-          const lane = (Math.random() - 0.5) * 1.6;
-          free.spawn(start, [
-            new THREE.Vector3(lane, 0, breach.z - 4),
-            new THREE.Vector3(lane, 0, breach.z + 3.5),
-            new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
-          ]);
-          waves.queue--;
-          waves.nextIn = c.spacing;
-        }
-      }
-      if (waves.number > 0 && waves.queue === 0 && waves.left() === 0 && !waves.cleared) {
-        waves.cleared = true;
-        waves.pause = c.rest;
-        if (waves.onCleared) waves.onCleared(waves.number);
+      // Whenever there are fewer on the field than there should be, another runs in.
+      waves.nextIn -= dt;
+      const free = soldiers.find((s) => !s.active);
+      if (hero.alive && free && waves.nextIn <= 0 && waves.fighting() < waves.strength()) {
+        // He starts out of sight beyond the battery and runs in through the middle of the breach.
+        const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
+        const lane = (Math.random() - 0.5) * 1.6;
+        free.spawn(start, [
+          new THREE.Vector3(lane, 0, breach.z - 4),
+          new THREE.Vector3(lane, 0, breach.z + 3.5),
+          new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
+        ]);
+        free.counted = false;
+        waves.nextIn = c.spacing;
       }
 
       trespassing = hero.alive && hero.position.z < breach.z - c.sentries.line;

@@ -39,7 +39,9 @@ export const config = {
     runSpeed: 5.8,
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
-    health: 5, // bayonet wounds he can take
+    health: 100,
+    regenDelay: 4, // seconds without being hit before his health starts to come back
+    regenRate: 9, // health regained per second after that
     crouch: 'CrouchLookAroundBow', // his crouching animation: down low, looking about
     hurtTime: 0.4, // seconds he staggers after a wound, unable to act
     hurtShield: 0.8, // seconds after a wound in which he cannot be wounded again
@@ -116,23 +118,23 @@ export const config = {
     blood: 6, // droplets per hit
     finisherKnockback: 0.9, // the third cut shoves much further
   },
-  // Waves of soldiers coming through the breach.
+  // The assault: soldiers keep coming through the breach without a break. As one
+  // falls another comes in, and the number on the field at once grows as time passes.
   waves: {
-    first: 2, // soldiers in the first wave
-    growth: 1, // extra soldiers per wave
-    most: 6, // the most soldiers ever in one wave
-    firstDelay: 3, // seconds before the first wave
-    rest: 5, // seconds of quiet between waves
-    spacing: 0.8, // seconds between one soldier and the next coming through
-    strikers: 2, // how many may be thrusting at the hero at the same moment
-    shotGap: 3, // least seconds between one soldier's shot and the next soldier taking aim
+    first: 3, // soldiers on the field at the start
+    most: 7, // the most ever on the field at once
+    another: 22, // seconds between each increase of one
+    firstDelay: 1, // seconds before the first men come in
+    spacing: 1.2, // least seconds between one soldier and the next coming through
+    bodies: 7, // seconds a fallen soldier lies before he is cleared away
+    strikers: 2, // how many may be thrusting at the hero at the same moment (one more once 6 are on the field)
+    shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
-    healBetween: 1, // health the hero gets back when a wave is beaten
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
-    aimWorst: 0.1, // in wave 1: about 6 degrees either side, so most shots miss a moving man
-    aimImprove: 0.018, // how much steadier each later wave is
-    aimBest: 0.02, // the steadiest they ever get
-    startBack: 22, // how far beyond the wall a wave's soldiers start their run
+    aimWorst: 0.1, // at the start: about 6 degrees either side, so most shots miss a moving man
+    aimImprove: 0.018, // how much steadier they get each time their number grows
+    aimBest: 0.025, // the steadiest they ever get
+    startBack: 20, // how far beyond the wall the soldiers start their run
     // The firing line outside the wall: they never come in, and shoot only at a man who comes out.
     sentries: {
       posts: [-9.5, -5.6, 5.6, 9.5], // where they stand along the battery, left to right
@@ -149,7 +151,7 @@ export const config = {
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
     walkSpeed: 3.2, // how fast he advances on the hero, in metres per second
-    enterSpeed: 4.6, // how fast he runs in through the breach
+    enterSpeed: 5.2, // how fast he runs in through the breach
     backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance
@@ -158,7 +160,7 @@ export const config = {
     lungeSpeed: 6.5, // how fast he drives forward in the lunge
     reach: 1.9, // how far in front of him the bayonet wounds
     aim: 0.45, // half-width of the thrust in radians (about 25 degrees each side)
-    damage: 1,
+    damage: 14, // of the hero's 100 health
     recover: 0.8, // seconds he is off balance after a thrust: the moment to hit him
     rest: [0.5, 1.3], // shortest and longest pause before he attacks again
     thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
@@ -168,7 +170,7 @@ export const config = {
       aimTime: 1.5, // seconds he takes aim before firing: the warning
       lockTime: 0.3, // for this long before the shot his aim no longer follows the hero
       spread: 0.55, // the ball hits if it passes within this many metres of the hero
-      damage: 2,
+      damage: 22, // of the hero's 100 health
       reloadSpeed: 0.8, // playback speed of his reloading (the animation is 3.3 s long)
     },
   },

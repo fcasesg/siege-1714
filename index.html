@@ -18,9 +18,11 @@
         font: 14px/1.4 Georgia, serif; color: #d8d2c4; opacity: 0.8;
         pointer-events: none;
       }
-      #health { position: fixed; left: 24px; bottom: 22px; display: flex; gap: 5px; pointer-events: none; }
-      #health i { width: 26px; height: 9px; background: #9c1f16; border: 1px solid rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 1px rgba(216, 210, 196, 0.25); }
-      #health i.lost { background: rgba(0, 0, 0, 0.45); }
+      #health {
+        position: fixed; left: 24px; bottom: 22px; width: 240px; height: 10px; pointer-events: none;
+        background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 1px rgba(216, 210, 196, 0.25);
+      }
+      #health i { display: block; height: 100%; background: #9c1f16; transition: width 0.15s; }
       #wound {
         position: fixed; inset: 0; pointer-events: none; opacity: 0;
         background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(110, 8, 4, 0.85) 100%);
@@ -30,8 +32,8 @@
         transition: opacity 1s; font: 30px/1.5 Georgia, serif; color: #d8d2c4; text-shadow: 0 2px 8px #000;
       }
       #wave {
-        position: fixed; left: 0; right: 0; top: 9%; text-align: center; pointer-events: none; opacity: 0;
-        font: 26px/1.4 Georgia, serif; letter-spacing: 0.08em; color: #d8d2c4; text-shadow: 0 2px 8px #000;
+        position: fixed; left: 0; right: 0; top: 14px; text-align: center; pointer-events: none; opacity: 0.85;
+        font: 15px/1.4 Georgia, serif; letter-spacing: 0.06em; color: #d8d2c4; text-shadow: 0 1px 4px #000;
       }
       #fallen small { display: block; font-size: 15px; opacity: 0.8; }
     </style>

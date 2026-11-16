@@ -21,7 +21,7 @@ const scene = new THREE.Scene();
 const arena = await createArena(scene);
 const hero = await createHero(scene);
 hero.position.copy(arena.heroStart);
-// The soldiers, who come through the breach in waves.
+// The soldiers, who keep coming through the breach.
 const waves = await createWaves(scene, arena.breach);
 const enemies = waves.soldiers;
 const rig = createFollowCamera();
@@ -48,7 +48,7 @@ hero.onHit = (soldier, finisher) => {
 const healthEl = document.getElementById('health');
 const woundEl = document.getElementById('wound');
 const fallenEl = document.getElementById('fallen');
-for (let i = 0; i < config.hero.health; i++) healthEl.appendChild(document.createElement('i'));
+const healthFill = healthEl.appendChild(document.createElement('i'));
 let woundFlash = 0;
 let fallenFor = 0;
 hero.onHurt = (fromX, fromZ) => {
@@ -60,18 +60,8 @@ hero.onHurt = (fromX, fromZ) => {
   const d = Math.hypot(dx, dz) || 1;
   blood.burst(hero.position.x, 1.15, hero.position.z, dx / d, dz / d, config.feel.blood * 2);
 };
-// Wave announcements, top of the screen.
+// The tally, top of the screen: how many have fallen to him and how long he has held.
 const waveEl = document.getElementById('wave');
-let waveShown = 0;
-waves.onWave = (n) => {
-  waveEl.textContent = `Wave ${n}`;
-  waveShown = 3;
-};
-waves.onCleared = () => {
-  hero.health = Math.min(config.hero.health, hero.health + config.waves.healBetween);
-  waveEl.textContent = 'The breach holds';
-  waveShown = 3;
-};
 function restart() {
   hero.reset(arena.heroStart);
   waves.restart();
@@ -82,9 +72,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !hero.alive && fallenFor > 1) restart();
 });
 function updateHud(dt) {
-  [...healthEl.children].forEach((pip, i) => pip.classList.toggle('lost', i >= hero.health));
-  waveShown = Math.max(0, waveShown - dt);
-  waveEl.style.opacity = Math.min(1, waveShown);
+  healthFill.style.width = `${Math.max(0, (hero.health / config.hero.health) * 100)}%`;
+  const held = Math.floor(waves.time);
+  waveEl.textContent = `${waves.kills} fallen · ${Math.floor(held / 60)}:${String(held % 60).padStart(2, '0')}`;
   woundFlash = Math.max(0, woundFlash - dt * 1.6);
   woundEl.style.opacity = hero.alive ? woundFlash * 0.7 : 0.55;
   if (!hero.alive) {
