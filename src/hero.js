@@ -86,15 +86,12 @@ export async function createHero(scene) {
 
   function startCut(step) {
     const c = config.combo;
-    if (step === 0) {
-      const action = character.play(c.clip, { loop: false, fade: 0.08, speed: c.speed });
-      action.time = c.cuts[0].start;
-      attack = { action, step, queued: false, landed: false };
-    } else {
-      attack.step = step;
-      attack.queued = false;
-      attack.landed = false;
-    }
+    const cut = c.cuts[step];
+    // Each cut is its own short stretch of animation, blended in from the last one.
+    const name = cut.left ? character.mirrored(c.clip) : c.clip;
+    const action = character.play(name, { loop: false, fade: 0.12, speed: c.speed });
+    action.time = cut.start;
+    attack = { action, step, queued: false, landed: false };
   }
 
   function landCut(enemies) {

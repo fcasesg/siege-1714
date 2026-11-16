@@ -82,15 +82,17 @@ export const config = {
     raise: 0, // lift (+) or lower (-) the gun in the hands
     roll: 0, // twist the gun about its own length
   },
-  // Fast attack: three chained cuts in which both arms swing, all taken from one animation.
+  // Fast attack: four chained cuts, left, right, left, right. The left-hand
+  // cuts are mirror images of the right-hand ones.
   combo: {
-    clip: 'Double_Combo_Attack',
-    speed: 1.3, // playback speed; higher = snappier cuts
-    // For each cut: where it starts in the animation, the moment the blades land, and where it ends.
+    clip: 'Triple_Combo_Attack',
+    speed: 1.35, // playback speed; higher = snappier cuts
+    // For each cut: which hand, where it starts in the animation, the moment the blade lands, and where it ends.
     cuts: [
-      { start: 0.3, hit: 0.7, end: 0.95 },
-      { start: 0.95, hit: 1.25, end: 1.5 },
-      { start: 1.5, hit: 1.75, end: 2.05 },
+      { left: true, start: 0.35, hit: 0.8, end: 1.05 },
+      { left: false, start: 0.35, hit: 0.8, end: 1.05 },
+      { left: true, start: 1.85, hit: 2.3, end: 2.7 },
+      { left: false, start: 1.85, hit: 2.3, end: 2.7 },
     ],
     range: 1.9, // how far the blade reaches
     arc: 1.1, // half-width of the cut, in radians (about 60 degrees each side)

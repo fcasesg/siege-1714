@@ -61,12 +61,40 @@ export async function loadCharacter(url) {
   const actions = {};
   for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
 
+  // A left-handed copy of an animation: every left bone does what the right one
+  // did and the other way round, as if seen in a mirror. Made the first time it is asked for.
+  function mirrored(name) {
+    const key = `${name}_mirror`;
+    if (actions[key]) return key;
+    const source = gltf.animations.find((clip) => clip.name === name);
+    if (!source) return null;
+    const clip = source.clone();
+    clip.name = key;
+    for (const track of clip.tracks) {
+      const dot = track.name.lastIndexOf('.');
+      const bone = track.name.slice(0, dot).replace(/Left|Right/, (side) => (side === 'Left' ? 'Right' : 'Left'));
+      track.name = bone + track.name.slice(dot);
+      const v = track.values;
+      if (track.name.endsWith('.quaternion')) {
+        for (let i = 0; i < v.length; i += 4) {
+          v[i + 1] = -v[i + 1];
+          v[i + 2] = -v[i + 2];
+        }
+      } else if (track.name.endsWith('.position')) {
+        for (let i = 0; i < v.length; i += 3) v[i] = -v[i];
+      }
+    }
+    actions[key] = mixer.clipAction(clip);
+    return key;
+  }
+
   let current = null;
   const character = {
     model,
     mixer,
     actions,
     names: Object.keys(actions),
+    mirrored,
     turns,
     // How far through its turn a turning animation is at a given moment, from 0 to 1.
     turnProgress(name, time) {
