@@ -1,7 +1,7 @@
 # Handover
 
 ## Start here next session
-State on 2026-11-16 (second session): the game runs (`npm run dev`, then http://localhost:5173). You run around the Bretxa Reial square as the Segador and can fight: left click (or the J key) is a three-cut sickle combo, click again during a cut to chain the next. One practice soldier stands in the square, flinches when hit, dies after 6 cuts and comes back after 4 seconds. Stand-ins for now: the sickle is built in code (`src/weapons.js`), the soldier is the hero's body with a code-built black tricorn (`src/soldier.js`); swap both when the Meshy sickle and Bourbon infantryman arrive. Combat numbers (speed, reach, timing of each cut) are in `src/config.js` under `combo`. The three cuts are slices of one animation, Triple_Combo_Attack; the blade lands at 0.8, 1.55 and 2.3 seconds into it (measured from the hand's speed). All work is committed.
+State on 2026-11-16 (second session): the game runs (`npm run dev`, then http://localhost:5173). You run around the Bretxa Reial square as the Segador and can fight: left click (or the J key) is a three-cut sickle combo, click again during a cut to chain the next. One practice soldier stands in the square, flinches when hit, dies after 6 cuts and comes back after 4 seconds. Stand-ins for now: the sickle is built in code (`src/weapons.js`), the soldier is now the real Bourbon infantryman from Meshy (`bourbon_infantryman.glb`, arrived 2026-11-16; 65 bones with fingers, where the Segador has 24, and cost 15 credits to generate). Swap the sickle when the Meshy one arrives. Combat numbers (speed, reach, timing of each cut) are in `src/config.js` under `combo`. The three cuts are slices of one animation, Triple_Combo_Attack; the blade lands at 0.8, 1.55 and 2.3 seconds into it (measured from the hand's speed). All work is committed.
 
 Meshy recipe that works (owner is on the Pro plan; downloads and the full animation library need Pro):
 - Image to 3D in Agent mode: attach the picture, "Turn this image into a 3D model using Meshy T2.5 (Smart Topology). Set the face count to 30,000 and generate PBR textures." Cost about 5 credits.
@@ -14,7 +14,7 @@ Meshy recipe that works (owner is on the Pro plan; downloads and the full animat
 Owner's next jobs in Meshy, in this order:
 1. One house (`house_merchant_b.png`), no rigging, GLB into `assets-src/models/house_merchant.glb`. This tests whether generated buildings look good in the game.
 2. Weapons: `sickle.png`, `scythe.png`, `musket_1710.png`, `bayonet.png` (no rigging).
-3. `bourbon_infantryman.png`: rig, then animations: an idle, walking, running, a spear or bayonet thrust, a rifle or musket hold, hit reaction, death.
+3. DONE: Bourbon infantryman. Design agreed with owner: each soldier fires his musket once while approaching, then charges with the bayonet (one shot is realistic for a 1714 reload). Build the bayonet fight first, the shot after waves. No plain standing-shot animation was found; build it from Rifle_Aim_Turn_Right.
 4. Wall pieces, tower, rubble, other houses, props, then the defenders.
 
 Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet_revised.png` (holding weapons, turned) and `city_regiment_soldier.png` (turned, arms down). Both need empty hands, facing front, arms slightly out.

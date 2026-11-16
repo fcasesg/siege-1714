@@ -22,3 +22,4 @@ Made by the project owner: concept picture from an image generator, turned into 
 | Character | File | Animations |
 |---|---|---|
 | Segador (hero) | public/assets/models/segador.glb | 20: Idle_4, Combat_Stance, Running, Walking, Roll_Dodge, Basic_Jump, Hit_Reaction, Hit_Reaction_1, Dead, Attack, Left_Slash, Thrust_Slash, Double_Combo_Attack, Triple_Combo_Attack, Weapon_Combo_2, Charged_Slash, Charged_Axe_Chop, Axe_Spin_Attack, Heavy_Hammer_Swing, Double_Blade_Spin |
+| Bourbon line infantryman | public/assets/models/bourbon_infantryman.glb | 18: Combat_Stance, Walking, Running, Thrust_Slash, Hit_Reaction, Hit_Reaction_1, Hit_Reaction_to_Waist, Dead, Rifle_Aim_Turn_Right, Rifle_Turn_Left, Rifle_Charge, Rifle_Charge_inplace, Run_and_Shoot, Walk_Forward_While_Shooting, Walk_Backward_While_Shooting, Standing_Reload, Vault_with_Rifle, Cowboy_Quick_Draw_Shooting |
