@@ -25,7 +25,7 @@ export const config = {
   },
   camera: {
     fov: 55, // field of view in degrees
-    distance: 5.5, // how far behind the hero
+    distance: 4.2, // how far behind the hero
     height: 1.6, // the point on the hero the camera looks at (about chest height)
     pitch: 0.35, // starting tilt, looking slightly down
     minPitch: -0.2,

@@ -1,24 +1,26 @@
 # Handover
 
 ## Start here next session
-State at the end of 2026-11-15: the game runs (`npm run dev`, then http://localhost:5173). You can run around the Bretxa Reial square with a stand-in capsule hero. No combat yet. All work is committed.
+State on 2026-11-16: the game runs (`npm run dev`, then http://localhost:5173). The real Segador is in the game: you run around the Bretxa Reial square as him, with idle and run animations, 60 frames a second. No combat yet. All work is committed.
 
-The owner's next job is the 3D step (Meshy, image to 3D). All 25 concept pictures are in `assets-src/concepts/` (this folder is on disk in the project but not in git, so do not delete it).
+Meshy recipe that works (owner is on the Pro plan; downloads and the full animation library need Pro):
+- Image to 3D in Agent mode: attach the picture, "Turn this image into a 3D model using Meshy T2.5 (Smart Topology). Set the face count to 30,000 and generate PBR textures." Cost about 5 credits.
+- Rig: accept centred, facing front, 1.75 m. Markers: chin on the chin; GROIN AT BELT/HIP HEIGHT (as in Meshy's orc example), not where the legs split. Placing it low gave a broken rig.
+- Animate section (left sidebar): search a motion name, hover the card, "+ Add". Adding cost no credits. At least 20 animations fit on one model. An occasional "Fail to add animation" error is a one-off; retry or pick another variant.
+- Download: format glb, skeleton template Mixamo, Animation "All Added", Single file on, Rigged Character on.
+- The file has Mixamo bone names (mixamorig:Hips ... RightHand), 24 bones, no fingers. All Meshy characters should share this skeleton, so animations can probably be reused across characters in the game (not tested yet).
 
-Do in this order, and stop after step 1 to check the result in the game before spending more credits:
-1. `segador.png` -> image to 3D -> add skeleton (rig) -> add animations (idle, run, a few melee attacks, hit reaction, death) -> download as GLB -> save as `assets-src/models/segador.glb`.
-2. One house, e.g. `house_merchant_b.png` -> image to 3D -> GLB -> `assets-src/models/house_merchant.glb`. This tests whether generated buildings look good in the game.
-3. If both look good: `bourbon_infantryman.png` (rigged and animated like the hero), then weapons (`sickle`, `scythe`, `musket_1710`, `bayonet`), then wall pieces, tower, rubble, houses, props, then the defenders.
+Owner's next jobs in Meshy, in this order:
+1. One house (`house_merchant_b.png`), no rigging, GLB into `assets-src/models/house_merchant.glb`. This tests whether generated buildings look good in the game.
+2. Weapons: `sickle.png`, `scythe.png`, `musket_1710.png`, `bayonet.png` (no rigging).
+3. `bourbon_infantryman.png`: rig, then animations: an idle, walking, running, a spear or bayonet thrust, a rifle or musket hold, hit reaction, death.
+4. Wall pieces, tower, rubble, other houses, props, then the defenders.
 
-Pictures that should be regenerated before the 3D step, because the pose will confuse the skeleton step:
-- `miquelet_revised.png`: he is holding a musket and a sword and stands turned. Needs empty hands, facing front, arms slightly out. The older `miquelet.png` has the right pose but looks like the hero's twin.
-- `city_regiment_soldier.png`: stands turned with arms down. Regenerate facing front with arms slightly out.
+Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet_revised.png` (holding weapons, turned) and `city_regiment_soldier.png` (turned, arms down). Both need empty hands, facing front, arms slightly out.
 
-Duplicates to choose between (keep the one the owner prefers): `wall_intact_a/b`, `house_merchant_a/b`, `house_artisan_a/b`, `house_damaged_a/b`. `musket_with_bayonet.png` is a spare; use `musket_1710.png` + `bayonet.png`.
+All 25 concept pictures are in `assets-src/concepts/`; originals of the 3D files go in `assets-src/models/` (neither folder is in git, do not delete). Files the game uses are copied to `public/assets/models/`.
 
-Then Claude's next jobs: load the Segador GLB in place of the capsule (step 3 of the build list), replace code-built buildings with the generated pieces, then combat (steps 5 onward).
-
-Open idea, not decided: automate picture -> 3D from here using the OpenAI and Meshy APIs (owner would create keys and put them in a `.env` file). The owner asked about it but did not answer the offer.
+Claude's next jobs: attach sickle and scythe to the hero's right hand when they arrive; sickle combo and scythe sweep using the downloaded attack animations (step 5 onward); replace code-built buildings with generated pieces.
 
 ## Decided (2026-11-15)
 - Setting: 1714 siege of Barcelona. Historically realistic in setting, uniforms, weapons and place.
@@ -59,7 +61,7 @@ Build steps (tick as done)
 - [x] 0. Rewrite the notes
 - [ ] 1. Characters. Owner rejected the free Quaternius packs (look too stylised). New route: owner generates one clean front-view concept picture per character with an image generator (prompts given in chat, based on the owner's reference paintings and uniform notes), runs it through an AI image-to-3D tool (start with Meshy; compare Tripo and Rodin), downloads a rigged, animated GLB into assets-src/. Test the hero end to end first. Weapons (sickle, scythe, musket with bayonet) are separate objects, never part of the character picture; owner generates them the same way. Owner's concept pictures exist for all of these and are saved in assets-src/concepts/ (segador, bourbon_infantryman, coronela_militiaman, miquelet, sickle, scythe, bayonet, musket_1710, musket_with_bayonet). None has been converted to 3D yet; that is the next thing needed from the owner. Needed now: Segador, Bourbon line infantryman (off-white coat, red cuffs, black tricorn, white cockade). Also needed (owner decision: the hero must not fight alone): Coronela defenders as allies (blue coat, red cuffs/breeches/stockings, yellow-red cockade).
 - [x] 2. Empty stage: project setup, ground, sky, frame-rate counter
-- [ ] 3. Hero in the world: body, idle and run, third-person camera (camera and WASD done with a stand-in capsule; real body waits for the downloads)
+- [x] 3. Hero in the world: the Segador model with idle and run, third-person camera
 - [ ] 4. The place. Owner's bar: not "feels like Barcelona" but "is it". Third version: the Santa Clara corner rebuilt from sources. Houses on the east and west sides (the owner rejected a convent church built on the east side: it made the look worse; do not bring it back). North is the sandstone city wall with a 20 m breach (the Bretxa Reial), low wall stumps across it, and the ruined stump of the tower of Sant Joan at its west edge. Santa Maria del Mar's twin towers on the south-west skyline. Free photo textures (CREDITS.md). Owner's verdict (2026-11-15): still does not look like Barcelona. Decision: stop improving code-built buildings; the owner will generate building and prop pieces the same way as the characters (picture, then image-to-3D), and the code version stays as a rough stand-in until they arrive. Weak spots: plaster grey and patchy, flames are cones, no smoke, facades are simple.
   - Sources (copies in assets-src/reference/, not in git): Wikimedia Commons category "Scale model of Barcelona (Born Centre Cultural)" (museum model of the city in 1700; photo 08 is the Santa Clara church and convent, 07 Santa Maria del Mar); "Setge de Barcelona per les tropes de Felip V, 1714.jpg" (engraving from the attackers' side: bastion, square tower, skyline); "Plan siege barcelone 1714.jpg" (city plan).
   - Fact to remember: the whole Ribera quarter behind the breach, including the convent, was demolished after 1714 for the Ciutadella. It cannot be photographed; Google Maps shows the modern city and its images cannot be used in the game anyway. The main breach (Bretxa Reial) was over 100 m long.

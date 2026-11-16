@@ -14,3 +14,11 @@ All from Poly Haven (https://polyhaven.com), licence CC0 (free for any use, no c
 | Roofs | clay_roof_tiles_02 |
 | Doors, shutters, barricade, timber | wood_planks_dirt |
 | Rubble | defense_wall |
+
+## Characters
+
+Made by the project owner: concept picture from an image generator, turned into a 3D model, rigged and animated in Meshy (Pro plan, which includes commercial-use rights). Animations are Meshy library presets.
+
+| Character | File | Animations |
+|---|---|---|
+| Segador (hero) | public/assets/models/segador.glb | 20: Idle_4, Combat_Stance, Running, Walking, Roll_Dodge, Basic_Jump, Hit_Reaction, Hit_Reaction_1, Dead, Attack, Left_Slash, Thrust_Slash, Double_Combo_Attack, Triple_Combo_Attack, Weapon_Combo_2, Charged_Slash, Charged_Axe_Chop, Axe_Spin_Attack, Heavy_Hammer_Swing, Double_Blade_Spin |

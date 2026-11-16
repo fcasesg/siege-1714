@@ -15,7 +15,7 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const arena = await createArena(scene);
-const hero = createHero(scene);
+const hero = await createHero(scene);
 hero.position.copy(arena.heroStart);
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
