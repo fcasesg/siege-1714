@@ -7,6 +7,7 @@ import { createArena } from './arena.js';
 import { createSoldier } from './soldier.js';
 import { createBlood } from './effects.js';
 import { createPanel } from './panel.js';
+import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -80,4 +81,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel };

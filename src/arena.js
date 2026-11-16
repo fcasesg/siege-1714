@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { config } from './config.js';
 import { loadSurfaces, surfaceMaterial, boxGeometry } from './textures.js';
+import { loadModel } from './models.js';
 
 // The Santa Clara breach, seen from inside the city: a small square in the old
 // town. North (negative z) is the broken city wall; enemies will come through
@@ -21,6 +22,27 @@ export async function createArena(scene) {
   addSky(scene);
 
   const surf = await loadSurfaces();
+
+  // The buildings and wall pieces the owner made in Meshy. Loaded once, then copied.
+  const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_a', 'house_merchant_b'];
+  const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
+  const WALLS = ['wall_intact_a', 'wall_intact_b'];
+  const models = {};
+  await Promise.all([...HOUSES, ...DAMAGED, ...WALLS].map(async (name) => {
+    models[name] = await loadModel(name);
+  }));
+  // Size of a model as it comes in the file (they are all about 1 unit along their longest side).
+  const sizeOf = (name) => models[name].userData.box.getSize(new THREE.Vector3());
+  // A copy of a model, stretched to (sx, sy, sz), standing on the ground, centred
+  // left to right, with its front face on the line z = 0 of whatever it is put in.
+  function modelCopy(name, sx, sy, sz, parent) {
+    const box = models[name].userData.box;
+    const copy = models[name].clone();
+    copy.scale.set(sx, sy, sz);
+    copy.position.set((-(box.max.x + box.min.x) / 2) * sx, -box.min.y * sy, -box.max.z * sz);
+    parent.add(copy);
+    return copy;
+  }
   const mat = {
     wall: surfaceMaterial(surf.wall, { color: 0xd8ccb4, relief: 1.4 }),
     ground: surfaceMaterial(surf.ground, { color: 0xb8b0a0, relief: 1.3, repeat: [w.groundSize / 2, w.groundSize / 2] }),
@@ -63,10 +85,19 @@ export async function createArena(scene) {
   const wallLen = 44;
   for (const side of [-1, 1]) {
     const cx = side * (gap + wallLen / 2);
-    makeSolid(add(boxGeometry(wallLen, a.wallHeight, a.wallThickness), mat.wall, cx, a.wallHeight / 2, wallZ));
-    // Battlements along the top, missing near the breach.
-    for (let x = gap + 5; x < gap + wallLen; x += 2.6) {
-      add(boxGeometry(1.4, 1.1, 0.7), mat.wall, side * x, a.wallHeight + 0.55, wallZ - a.wallThickness / 2 + 0.35);
+    // An unseen block does the stopping; the wall you see is two model pieces end to end.
+    const block = add(boxGeometry(wallLen, a.wallHeight, a.wallThickness), mat.wall, cx, a.wallHeight / 2, wallZ);
+    block.visible = false;
+    makeSolid(block);
+    for (let i = 0; i < 2; i++) {
+      const name = WALLS[(i + (side > 0 ? 1 : 0)) % 2];
+      const size = sizeOf(name);
+      const pieceLen = wallLen / 2;
+      const k = pieceLen / size.x;
+      const holder = new THREE.Group();
+      holder.position.set(side * (gap + pieceLen * (i + 0.5)), 0, wallZ + a.wallThickness / 2);
+      scene.add(holder);
+      modelCopy(name, k, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
     }
     // Broken, stepped edge where the wall was blown away.
     for (let i = 0; i < 6; i++) {
@@ -106,85 +137,48 @@ export async function createArena(scene) {
   }
 
   // --- Houses ----------------------------------------------------------------
-  // Built facing "forward" (towards +z) around their own origin, then turned and
-  // placed. Tall and narrow, stone ground floor with an arched doorway, plaster
-  // above, shuttered windows, balconies, an open gallery under a low tile roof.
-  function house(x, z, turn, len, floors) {
+  // The owner's house models, placed in rows. Each faces "forward" (towards +z)
+  // in its own holder, which is then turned and placed. An unseen block the same
+  // size stops the hero and the camera.
+  const houseScale = a.houseScale;
+  function house(x, z, turn, name, len) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = turn;
     scene.add(g);
-    const deep = 8;
-    const groundH = 3.3;
-    const floorH = 2.8;
-    const h = groundH + floors * floorH + 0.5;
-    const opts = { parent: g };
-    const detail = { parent: g, cast: false };
-
-    const body = add(boxGeometry(len, h, deep, 4), pick(mat.plaster), 0, h / 2, -deep / 2, opts);
+    const size = sizeOf(name);
+    modelCopy(name, len / size.x, houseScale, houseScale, g);
+    const h = size.y * houseScale;
+    const deep = size.z * houseScale;
+    const body = add(boxGeometry(len, h, deep), mat.dark, 0, h / 2, -deep / 2, { parent: g, cast: false });
+    body.visible = false;
     makeSolid(body);
-    add(boxGeometry(len, groundH, 0.3, 2.2), mat.wall, 0, groundH / 2, 0.02, detail); // stone ground floor
-    add(boxGeometry(len + 0.1, 0.18, 0.4, 2.2), mat.wall, 0, groundH + 0.05, 0.05, detail); // stone band above it
-
-    // Arched doorway.
-    const doorX = (rand() - 0.5) * (len - 2.6);
-    const doorW = 1.5;
-    const doorH = 2.0;
-    const doorMat = rand() < 0.6 ? mat.wood : mat.dark;
-    add(new THREE.BoxGeometry(doorW, doorH, 0.12), doorMat, doorX, doorH / 2, 0.14, detail);
-    add(new THREE.CircleGeometry(doorW / 2, 14, 0, Math.PI), doorMat, doorX, doorH, 0.2, detail);
-    // A small barred window beside it.
-    const sideX = doorX > 0 ? doorX - 2.1 : doorX + 2.1;
-    if (Math.abs(sideX) < len / 2 - 0.6) add(new THREE.BoxGeometry(0.7, 0.8, 0.1), mat.dark, sideX, 2.0, 0.18, detail);
-
-    // Upper floors.
-    const count = len > 5.6 ? 3 : 2;
-    for (let f = 0; f < floors; f++) {
-      const y = groundH + f * floorH + 1.45;
-      const top = f === floors - 1;
-      if (top) {
-        // Open gallery under the roof: a row of small openings.
-        const n = Math.floor((len - 0.6) / 1.05);
-        for (let i = 0; i < n; i++) {
-          add(new THREE.BoxGeometry(0.62, 1.0, 0.1), mat.dark, -((n - 1) * 1.05) / 2 + i * 1.05, y - 0.1, 0.03, detail);
-        }
-        continue;
-      }
-      for (let i = 0; i < count; i++) {
-        const wx = -len / 2 + (len / count) * (i + 0.5);
-        const tall = f === 0 ? 2.0 : 1.6;
-        add(new THREE.BoxGeometry(0.9, tall, 0.1), mat.dark, wx, y, 0.03, detail);
-        const closed = rand() < 0.3;
-        if (closed) {
-          add(new THREE.BoxGeometry(0.9, tall, 0.06), mat.wood, wx, y, 0.07, detail);
-        } else if (rand() < 0.7) {
-          add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx - 0.68, y, 0.07, detail);
-          add(new THREE.BoxGeometry(0.42, tall, 0.05), mat.wood, wx + 0.68, y, 0.07, detail);
-        }
-        if (f === 0 && rand() < 0.35) {
-          // Balcony: stone slab and an iron rail.
-          const by = y - tall / 2;
-          add(new THREE.BoxGeometry(1.5, 0.1, 0.6), mat.wall, wx, by - 0.05, 0.3, { parent: g });
-          add(new THREE.BoxGeometry(1.5, 0.04, 0.04), mat.iron, wx, by + 0.9, 0.58, detail);
-          for (let b = 0; b <= 6; b++) {
-            add(new THREE.BoxGeometry(0.03, 0.9, 0.03), mat.iron, wx - 0.72 + b * 0.24, by + 0.45, 0.58, detail);
-          }
-        }
-      }
+  }
+  // Choose houses to fill a stretch of street, then widen or narrow them all
+  // slightly so the row ends exactly where it should, with no gap.
+  function row(length, damagedAtStart) {
+    const list = [];
+    let total = 0;
+    let last = null;
+    while (total < length - 2.5) {
+      let name;
+      do name = list.length < damagedAtStart ? pick(DAMAGED) : pick(HOUSES); while (name === last);
+      last = name;
+      const len = sizeOf(name).x * houseScale;
+      list.push({ name, len });
+      total += len;
     }
-
-    // Low terracotta roof sloping towards the street, with overhanging eaves.
-    const roof = add(boxGeometry(len + 0.2, 0.25, deep + 1.3, 1.6), mat.roof, 0, h + 0.45, -deep / 2 + 0.35, opts);
-    roof.rotation.x = 0.13;
+    for (const item of list) item.len *= length / total;
+    return list;
   }
 
   const sideStart = wallZ + a.wallThickness / 2 + 0.2;
   const backZ = a.depth / 2;
   for (const side of [-1, 1]) {
     let z = sideStart;
-    while (z < backZ + 7) {
-      const len = 4.6 + rand() * 2.4;
-      house(side * (a.width / 2), z + len / 2, -side * (Math.PI / 2), len, 3 + Math.floor(rand() * 3));
+    // The houses nearest the wall took the bombardment.
+    for (const { name, len } of row(backZ + 7 - sideStart, 2)) {
+      house(side * (a.width / 2), z + len / 2, -side * (Math.PI / 2), name, len);
       z += len;
     }
   }
@@ -192,9 +186,8 @@ export async function createArena(scene) {
   const street = 5;
   for (const side of [-1, 1]) {
     let x = street / 2;
-    while (x < a.width / 2 - 1) {
-      const len = Math.min(4.8 + rand() * 2, a.width / 2 - x);
-      house(side * (x + len / 2), backZ, Math.PI, len, 3 + Math.floor(rand() * 3));
+    for (const { name, len } of row(a.width / 2 - x, 0)) {
+      house(side * (x + len / 2), backZ, Math.PI, name, len);
       x += len;
     }
   }

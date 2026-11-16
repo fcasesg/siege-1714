@@ -33,3 +33,15 @@ Made by the project owner the same way as the characters (concept picture, then 
 | Sickle | public/assets/models/sickle.glb | Hero's right hand |
 | Musket with bayonet | public/assets/models/musket.glb | Soldier's hands |
 | Scythe | public/assets/models/scythe.glb | Not in the game yet (heavy attack, step 7) |
+
+## Buildings and wall
+
+Made by the project owner the same way (concept picture, then Meshy image-to-3D, Pro plan). No rigging. Files in public/assets/models/.
+
+| Piece | File | Used |
+|---|---|---|
+| Artisan houses | house_artisan_a.glb, house_artisan_b.glb | Rows of houses round the square |
+| Merchant houses | house_merchant_a.glb, house_merchant_b.glb | Rows of houses round the square |
+| Damaged houses | house_damaged_a.glb, house_damaged_b.glb | The two houses nearest the wall on each side |
+| City wall | wall_intact_a.glb, wall_intact_b.glb | The wall either side of the breach |
+| Broken wall end | wall_broken_end.glb | Not placed yet |

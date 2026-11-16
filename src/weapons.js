@@ -1,27 +1,11 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadModel } from './models.js';
 import { config } from './config.js';
-
-const loader = new GLTFLoader();
-
-// Load a weapon or other object made in Meshy. These files come about one metre
-// long, lying along the left-right axis exactly as in the concept picture.
-async function loadProp(url) {
-  const gltf = await loader.loadAsync(url);
-  gltf.scene.traverse((o) => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    // Fully metallic surfaces show only reflections, and this scene has nothing
-    // to reflect, so they would come out black. Keep iron mostly matte instead.
-    o.material.metalness = Math.min(o.material.metalness, 0.35);
-  });
-  return gltf.scene;
-}
 
 // The sickle. Returned so that its grip is at the centre, the handle runs
 // "up" and the blade hooks to one side: the layout the hand attachment expects.
 export async function loadSickle() {
-  const model = await loadProp('/assets/models/sickle.glb');
+  const model = await loadModel('sickle');
   const c = config.sickle;
   model.rotation.y = Math.PI; // the file is turned round compared with the picture
   model.position.set(-c.gripAt[0], -c.gripAt[1], 0); // move the grip to the centre
@@ -36,7 +20,7 @@ export async function loadSickle() {
 
 // The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
 export async function loadMusket() {
-  const model = await loadProp('/assets/models/musket.glb');
+  const model = await loadModel('musket');
   model.scale.setScalar(config.musket.length / 0.96);
   model.rotation.y = Math.PI; // the file has the muzzle pointing the other way
   const musket = new THREE.Group();
