@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import { config } from './config.js';
+import { loadCharacter } from './character.js';
+
+// A practice soldier who stands still and takes hits.
+// Stand-in: he borrows the hero's body, lightened, with a black tricorn,
+// until the Bourbon infantryman model arrives.
+export async function createSoldier(scene, position) {
+  const group = new THREE.Group();
+  group.position.copy(position);
+  scene.add(group);
+
+  const character = await loadCharacter('/assets/models/segador.glb');
+  character.model.rotation.y = Math.PI;
+  character.model.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.material.color.setRGB(1.7, 1.65, 1.5); // washed-out, towards the off-white Bourbon coat
+  });
+  group.add(character.model);
+  addTricorn(character);
+  character.play('Combat_Stance');
+
+  const home = position.clone();
+  const soldier = {
+    group,
+    character,
+    position: group.position,
+    radius: config.soldier.radius,
+    health: config.soldier.health,
+    alive: true,
+    deadFor: 0,
+    reacting: 0, // time left in the flinch animation
+    // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
+    hit(damage, fromX, fromZ) {
+      if (!soldier.alive) return;
+      soldier.health -= damage;
+      const dx = soldier.position.x - fromX;
+      const dz = soldier.position.z - fromZ;
+      const d = Math.hypot(dx, dz) || 1;
+      soldier.position.x += (dx / d) * config.combo.knockback;
+      soldier.position.z += (dz / d) * config.combo.knockback;
+      if (soldier.health <= 0) {
+        soldier.alive = false;
+        soldier.deadFor = 0;
+        character.play('Dead', { loop: false, fade: 0.1 });
+      } else {
+        character.play(soldier.health % 2 ? 'Hit_Reaction_1' : 'Hit_Reaction', { loop: false, fade: 0.06, speed: 1.6 });
+        soldier.reacting = 0.6;
+      }
+    },
+    update(dt, heroPosition) {
+      character.update(dt);
+      if (!soldier.alive) {
+        soldier.deadFor += dt;
+        if (soldier.deadFor > config.soldier.respawnDelay) {
+          soldier.alive = true;
+          soldier.health = config.soldier.health;
+          soldier.position.copy(home);
+          character.play('Combat_Stance', { fade: 0 });
+        }
+        return;
+      }
+      if (soldier.reacting > 0) {
+        soldier.reacting -= dt;
+        if (soldier.reacting <= 0) character.play('Combat_Stance', { fade: 0.25 });
+      }
+      // Keep facing the hero.
+      group.rotation.y = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
+    },
+  };
+  return soldier;
+}
+
+function addTricorn(character) {
+  const head = character.bone('Head');
+  if (!head) return;
+  character.model.updateWorldMatrix(true, true);
+  const s = head.getWorldScale(new THREE.Vector3()).x;
+  const felt = new THREE.MeshStandardMaterial({ color: 0x0c0c0e, roughness: 0.95 });
+  const hat = new THREE.Group();
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.08, 12), felt);
+  crown.position.y = 0.04;
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.035, 3), felt); // three-cornered
+  brim.position.y = 0.015;
+  hat.add(crown, brim);
+  hat.traverse((o) => {
+    if (o.isMesh) o.castShadow = true;
+  });
+  hat.scale.setScalar(1 / s);
+  hat.position.set(0, 0.15 / s, 0.01 / s);
+  head.add(hat);
+}

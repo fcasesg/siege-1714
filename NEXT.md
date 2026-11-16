@@ -1,7 +1,7 @@
 # Handover
 
 ## Start here next session
-State on 2026-11-16: the game runs (`npm run dev`, then http://localhost:5173). The real Segador is in the game: you run around the Bretxa Reial square as him, with idle and run animations, 60 frames a second. No combat yet. All work is committed.
+State on 2026-11-16 (second session): the game runs (`npm run dev`, then http://localhost:5173). You run around the Bretxa Reial square as the Segador and can fight: left click (or the J key) is a three-cut sickle combo, click again during a cut to chain the next. One practice soldier stands in the square, flinches when hit, dies after 6 cuts and comes back after 4 seconds. Stand-ins for now: the sickle is built in code (`src/weapons.js`), the soldier is the hero's body with a code-built black tricorn (`src/soldier.js`); swap both when the Meshy sickle and Bourbon infantryman arrive. Combat numbers (speed, reach, timing of each cut) are in `src/config.js` under `combo`. The three cuts are slices of one animation, Triple_Combo_Attack; the blade lands at 0.8, 1.55 and 2.3 seconds into it (measured from the hand's speed). All work is committed.
 
 Meshy recipe that works (owner is on the Pro plan; downloads and the full animation library need Pro):
 - Image to 3D in Agent mode: attach the picture, "Turn this image into a 3D model using Meshy T2.5 (Smart Topology). Set the face count to 30,000 and generate PBR textures." Cost about 5 credits.
@@ -20,7 +20,7 @@ Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet
 
 All 25 concept pictures are in `assets-src/concepts/`; originals of the 3D files go in `assets-src/models/` (neither folder is in git, do not delete). Files the game uses are copied to `public/assets/models/`.
 
-Claude's next jobs: attach sickle and scythe to the hero's right hand when they arrive; sickle combo and scythe sweep using the downloaded attack animations (step 5 onward); replace code-built buildings with generated pieces.
+Claude's next jobs: step 6, the feel pack (brief freeze on hit, camera shake, hit flash, sparks or blood, tuning panel with lil-gui); then step 7, dodge (Roll_Dodge) and the scythe sweep (candidates: Axe_Spin_Attack, swing peaks at 0.9 s; Charged_Slash, peaks at 1.2 s). Swap in the real sickle, scythe and infantryman when they arrive; replace code-built buildings with generated pieces.
 
 ## Decided (2026-11-15)
 - Setting: 1714 siege of Barcelona. Historically realistic in setting, uniforms, weapons and place.
@@ -65,7 +65,7 @@ Build steps (tick as done)
 - [ ] 4. The place. Owner's bar: not "feels like Barcelona" but "is it". Third version: the Santa Clara corner rebuilt from sources. Houses on the east and west sides (the owner rejected a convent church built on the east side: it made the look worse; do not bring it back). North is the sandstone city wall with a 20 m breach (the Bretxa Reial), low wall stumps across it, and the ruined stump of the tower of Sant Joan at its west edge. Santa Maria del Mar's twin towers on the south-west skyline. Free photo textures (CREDITS.md). Owner's verdict (2026-11-15): still does not look like Barcelona. Decision: stop improving code-built buildings; the owner will generate building and prop pieces the same way as the characters (picture, then image-to-3D), and the code version stays as a rough stand-in until they arrive. Weak spots: plaster grey and patchy, flames are cones, no smoke, facades are simple.
   - Sources (copies in assets-src/reference/, not in git): Wikimedia Commons category "Scale model of Barcelona (Born Centre Cultural)" (museum model of the city in 1700; photo 08 is the Santa Clara church and convent, 07 Santa Maria del Mar); "Setge de Barcelona per les tropes de Felip V, 1714.jpg" (engraving from the attackers' side: bastion, square tower, skyline); "Plan siege barcelone 1714.jpg" (city plan).
   - Fact to remember: the whole Ribera quarter behind the breach, including the convent, was demolished after 1714 for the Ciutadella. It cannot be photographed; Google Maps shows the modern city and its images cannot be used in the game anyway. The main breach (Bretxa Reial) was over 100 m long.
-- [ ] 5. Sickle combo on one standing soldier
+- [x] 5. Sickle combo on one standing soldier (stand-in sickle and soldier; owner has not played it yet)
 - [ ] 6. Feel pack + tuning panel
 - [ ] 7. Dodge and scythe sweep
 - [ ] 8. One bayonet soldier, hero health, death, restart

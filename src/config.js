@@ -38,4 +38,31 @@ export const config = {
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
   },
+  // The sickle in the hero's right hand (a code-built stand-in until the real one arrives).
+  sickle: {
+    offset: [0, 0.08, -0.03], // where the grip sits relative to the wrist
+    rotation: [0, 0, Math.PI / 2], // how the sickle is turned in the hand
+  },
+  // Fast attack: three chained sickle cuts, all taken from one animation.
+  combo: {
+    clip: 'Triple_Combo_Attack',
+    speed: 1.35, // playback speed; higher = snappier cuts
+    // For each cut: where it starts in the animation, the moment the blade lands, and where it ends.
+    cuts: [
+      { start: 0.35, hit: 0.8, end: 1.05 },
+      { start: 1.05, hit: 1.55, end: 1.85 },
+      { start: 1.85, hit: 2.3, end: 2.7 },
+    ],
+    range: 1.9, // how far the blade reaches
+    arc: 1.1, // half-width of the cut, in radians (about 60 degrees each side)
+    damage: 1,
+    lunge: 2.2, // forward step speed just before each cut lands
+    aimAssist: 3.5, // the hero turns toward a soldier this close when he attacks
+    knockback: 0.35, // how far a hit soldier is shoved
+  },
+  soldier: {
+    health: 6,
+    radius: 0.4,
+    respawnDelay: 4, // seconds after dying before a fresh one appears
+  },
 };

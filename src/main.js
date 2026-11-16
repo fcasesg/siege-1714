@@ -4,6 +4,7 @@ import { createInput } from './input.js';
 import { createFollowCamera } from './camera.js';
 import { createHero } from './hero.js';
 import { createArena } from './arena.js';
+import { createSoldier } from './soldier.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -17,6 +18,8 @@ const scene = new THREE.Scene();
 const arena = await createArena(scene);
 const hero = await createHero(scene);
 hero.position.copy(arena.heroStart);
+// One practice soldier, a few steps in front of the hero.
+const enemies = [await createSoldier(scene, arena.heroStart.clone().add(new THREE.Vector3(0, 0, -5)))];
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
@@ -38,7 +41,8 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
   elapsed += dt;
-  hero.update(dt, input, rig.yaw, arena.colliders);
+  hero.update(dt, input, rig.yaw, arena.colliders, enemies);
+  for (const e of enemies) e.update(dt, hero.position);
   rig.update(dt, input, hero.position, arena.occluders);
   arena.update(dt, elapsed);
   input.endFrame();
@@ -56,4 +60,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input };
