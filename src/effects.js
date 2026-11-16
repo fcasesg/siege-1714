@@ -90,3 +90,73 @@ export function createBlood(scene, max = 120, maxStains = 150) {
     },
   };
 }
+
+// Musket fire: a brief flash at the muzzle, a jet of powder smoke that hangs and
+// drifts, and a short burst of light on everything nearby.
+export function createGunfire(scene, shots = 4, puffsPerShot = 7) {
+  const dot = dotTexture();
+  const light = new THREE.PointLight(0xffc27a, 0, 14, 1.6);
+  scene.add(light);
+  const flashes = [];
+  const puffs = [];
+  for (let i = 0; i < shots; i++) {
+    const flash = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: dot, color: 0xffd9a0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+    }));
+    scene.add(flash);
+    flashes.push({ sprite: flash, life: 0 });
+  }
+  for (let i = 0; i < shots * puffsPerShot; i++) {
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: dot, color: 0x8d8a86, transparent: true, opacity: 0, depthWrite: false }));
+    scene.add(sprite);
+    puffs.push({ sprite, life: 0, span: 1, vx: 0, vy: 0, vz: 0, grow: 1 });
+  }
+  let nextFlash = 0;
+  let nextPuff = 0;
+  let glow = 0;
+
+  return {
+    fire(x, y, z, dirX, dirZ) {
+      const f = flashes[nextFlash];
+      nextFlash = (nextFlash + 1) % flashes.length;
+      f.sprite.position.set(x + dirX * 0.15, y, z + dirZ * 0.15);
+      f.life = 0.07;
+      light.position.set(x, y + 0.2, z);
+      glow = 1;
+      for (let n = 0; n < puffsPerShot; n++) {
+        const p = puffs[nextPuff];
+        nextPuff = (nextPuff + 1) % puffs.length;
+        const forward = 0.5 + Math.random() * 3.5;
+        p.sprite.position.set(x, y, z);
+        p.vx = dirX * forward + (Math.random() - 0.5) * 0.6;
+        p.vy = 0.15 + Math.random() * 0.4;
+        p.vz = dirZ * forward + (Math.random() - 0.5) * 0.6;
+        p.span = 2.2 + Math.random() * 1.8;
+        p.life = p.span;
+        p.grow = 0.9 + Math.random() * 0.9;
+      }
+    },
+    update(dt) {
+      glow = Math.max(0, glow - dt * 9);
+      light.intensity = glow * 60;
+      for (const f of flashes) {
+        f.life = Math.max(0, f.life - dt);
+        f.sprite.material.opacity = f.life > 0 ? 1 : 0;
+        f.sprite.scale.setScalar(0.9);
+      }
+      for (const p of puffs) {
+        if (p.life <= 0) continue;
+        p.life -= dt;
+        const age = 1 - p.life / p.span; // 0 just fired, 1 gone
+        const slow = Math.exp(-3.5 * dt); // the jet loses its speed quickly, then just drifts
+        p.vx *= slow;
+        p.vz *= slow;
+        p.sprite.position.x += p.vx * dt + 0.12 * dt;
+        p.sprite.position.y += p.vy * dt;
+        p.sprite.position.z += p.vz * dt;
+        p.sprite.scale.setScalar(0.25 + p.grow * age * 1.6);
+        p.sprite.material.opacity = p.life <= 0 ? 0 : 0.42 * Math.min(1, age * 12) * (1 - age);
+      }
+    },
+  };
+}

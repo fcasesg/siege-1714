@@ -5,7 +5,7 @@ import { createFollowCamera } from './camera.js';
 import { createHero } from './hero.js';
 import { createArena } from './arena.js';
 import { createSoldier } from './soldier.js';
-import { createBlood } from './effects.js';
+import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { loadModel } from './models.js';
 
@@ -27,6 +27,8 @@ const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
 const blood = createBlood(scene);
+const gunfire = createGunfire(scene);
+for (const e of enemies) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
 createPanel(config);
 
 // What happens the instant a cut lands: freeze, shake, blood.
@@ -48,9 +50,14 @@ const fallenEl = document.getElementById('fallen');
 for (let i = 0; i < config.hero.health; i++) healthEl.appendChild(document.createElement('i'));
 let woundFlash = 0;
 let fallenFor = 0;
-hero.onHurt = () => {
+hero.onHurt = (fromX, fromZ) => {
   woundFlash = 1;
   rig.shake(0.12);
+  // He bleeds too: drops thrown away from the blow.
+  const dx = hero.position.x - fromX;
+  const dz = hero.position.z - fromZ;
+  const d = Math.hypot(dx, dz) || 1;
+  blood.burst(hero.position.x, 1.15, hero.position.z, dx / d, dz / d, config.feel.blood * 2);
 };
 function restart() {
   hero.reset(arena.heroStart);
@@ -95,6 +102,7 @@ function frame() {
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   updateHud(dt);
   blood.update(dt);
+  gunfire.update(dt);
   rig.update(dt, input, hero.position, arena.occluders);
   arena.update(dt, elapsed);
   input.endFrame();

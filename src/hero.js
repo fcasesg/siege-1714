@@ -251,7 +251,7 @@ export async function createHero(scene) {
         hurt = config.hero.hurtTime;
         character.play('Hit_Reaction_1', { loop: false, fade: 0.06, speed: 1.8 });
       }
-      if (hero.onHurt) hero.onHurt();
+      if (hero.onHurt) hero.onHurt(fromX, fromZ);
       return true;
     },
     // Back on his feet at a given spot, unhurt.

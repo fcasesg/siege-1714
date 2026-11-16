@@ -8,6 +8,8 @@ import { loadMusket, holdInBothHands } from './weapons.js';
 const GUARD = 'Rifle_Turn_Left'; // its first moment is a two-handed low guard
 const ADVANCE = 'Run_and_Shoot'; // running with the musket held in both hands
 const LUNGE = 'Rifle_Charge'; // the bayonet charge
+const AIM = 'Rifle_Aim_Turn_Right'; // its first moment has the musket at the shoulder
+const RELOAD = 'Standing_Reload';
 const RETREAT = 'Walk_Backward_While_Shooting'; // stepping back with the musket up
 
 // Push a round body back out of any solid box it has walked into.
@@ -40,7 +42,34 @@ export async function createSoldier(scene, position) {
   const guard = (fade) => character.hold(GUARD, 0, fade);
   guard(0);
   character.update(0);
-  holdInBothHands(character, await loadMusket());
+  const musket = await loadMusket();
+  holdInBothHands(character, musket);
+  const musketRest = musket.position.clone(); // where it sits in his hand when not thrusting
+  let thrust = 0; // how far the musket is pushed forward through his hands right now
+  const muzzle = new THREE.Vector3();
+
+  // His health, shown as a small bar over his head.
+  const barCanvas = document.createElement('canvas');
+  barCanvas.width = 96;
+  barCanvas.height = 12;
+  const barTexture = new THREE.CanvasTexture(barCanvas);
+  const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: barTexture, depthWrite: false, fog: false }));
+  bar.scale.set(0.75, 0.094, 1);
+  bar.position.y = 2.08;
+  bar.renderOrder = 5;
+  group.add(bar);
+  let barShows = -1;
+  function drawBar() {
+    if (barShows === soldier.health) return;
+    barShows = soldier.health;
+    const ctx = barCanvas.getContext('2d');
+    ctx.clearRect(0, 0, 96, 12);
+    ctx.fillStyle = 'rgba(0,0,0,0.7)';
+    ctx.fillRect(0, 0, 96, 12);
+    ctx.fillStyle = '#b3261a';
+    ctx.fillRect(2, 2, 92 * Math.max(0, soldier.health) / config.soldier.health, 8);
+    barTexture.needsUpdate = true;
+  }
 
   const contactShadow = addContactShadow(scene, character);
   const home = position.clone();
@@ -55,7 +84,9 @@ export async function createSoldier(scene, position) {
     reacting: 0, // time left in the flinch animation
     facing: 0, // which way he faces, as an angle
     turning: null, // the turn in progress while he steps round to face the hero
-    state: 'guard', // guard, advance, retreat, windup, lunge or recover
+    state: 'guard', // guard, advance, retreat, windup, lunge, recover, aim or reload
+    loaded: true, // whether his musket has a ball in it
+    onFire: null, // set by the game: called with the muzzle position and direction when he shoots
     timer: 0, // time left in the current windup, lunge or recovery
     rest: 1, // time before he may attack again
     struck: false, // whether this lunge has already wounded the hero
@@ -94,6 +125,7 @@ export async function createSoldier(scene, position) {
       soldier.shove.set(0, 0, 0);
       soldier.state = 'guard';
       soldier.rest = 1.5;
+      soldier.loaded = true;
       soldier.reacting = 0;
       soldier.turning = null;
       guard(0);
@@ -104,6 +136,13 @@ export async function createSoldier(scene, position) {
       const wantLean = soldier.state === 'windup' ? -0.16 : soldier.state === 'lunge' ? 0.22 : 0;
       soldier.lean += (wantLean - soldier.lean) * (1 - Math.exp(-14 * dt));
       character.model.rotation.x = -soldier.lean;
+      // In the lunge he drives the musket forward through his hands; then draws it back.
+      const wantThrust = soldier.state === 'lunge' ? config.soldier.thrust : soldier.state === 'windup' ? -0.12 : 0;
+      thrust += (wantThrust - thrust) * (1 - Math.exp(-(soldier.state === 'lunge' ? 30 : 8) * dt));
+      musket.position.copy(musketRest);
+      musket.translateX(thrust);
+      bar.visible = soldier.alive;
+      drawBar();
       contactShadow.update();
     },
     step(dt, hero, colliders) {
@@ -173,10 +212,46 @@ export async function createSoldier(scene, position) {
         }
         return;
       }
+      if (soldier.state === 'aim') {
+        const shot = c.shot;
+        // He follows the hero with the musket until just before he fires.
+        if (soldier.timer > shot.lockTime) face(4);
+        if (distance < c.attackRange + 1.5) {
+          soldier.state = 'guard'; // the hero has closed in: no time to shoot
+          guard(0.2);
+        } else if (soldier.timer <= 0) {
+          soldier.loaded = false;
+          const dirX = -Math.sin(soldier.facing);
+          const dirZ = -Math.cos(soldier.facing);
+          musket.updateWorldMatrix(true, false);
+          musket.localToWorld(muzzle.set(0.53, 0.03, 0));
+          if (soldier.onFire) soldier.onFire(muzzle, dirX, dirZ);
+          // The ball flies straight along his aim: it hits if the hero is in front and close to that line.
+          const along = toHeroX * dirX + toHeroZ * dirZ;
+          const aside = Math.abs(toHeroX * dirZ - toHeroZ * dirX);
+          if (along > 0 && aside < shot.spread && hero.takeHit) hero.takeHit(shot.damage, soldier.position.x, soldier.position.z);
+          soldier.state = 'recover';
+          soldier.timer = 0.7;
+        }
+        return;
+      }
+      if (soldier.state === 'reload') {
+        const action = character.current();
+        if (distance < c.shot.range * 0.7) {
+          soldier.state = 'guard'; // the hero is coming: stop loading and meet him with the bayonet
+          guard(0.2);
+        } else if (!action.isRunning() || action.time >= action.getClip().duration - 0.05) {
+          soldier.loaded = true;
+          soldier.state = 'guard';
+          guard(0.25);
+        }
+        return;
+      }
       if (soldier.state === 'recover') {
         if (soldier.timer <= 0) {
           soldier.state = 'guard';
           soldier.rest = c.rest[0] + Math.random() * (c.rest[1] - c.rest[0]);
+          guard(0.25);
         }
         return;
       }
@@ -196,6 +271,22 @@ export async function createSoldier(scene, position) {
       }
 
       const heroAlive = hero.alive !== false;
+      if (heroAlive && distance > c.shot.range) {
+        // Too far to charge: shoot if the musket is loaded, otherwise load it.
+        if (Math.abs(diff) > 0.5) {
+          face(4);
+          return;
+        }
+        if (soldier.loaded) {
+          soldier.state = 'aim';
+          soldier.timer = c.shot.aimTime;
+          character.hold(AIM, 0, 0.3);
+        } else {
+          soldier.state = 'reload';
+          character.play(RELOAD, { loop: false, fade: 0.25, speed: c.shot.reloadSpeed });
+        }
+        return;
+      }
       if (heroAlive && distance > c.attackRange) {
         // Advance on him, musket levelled.
         if (soldier.state !== 'advance') {

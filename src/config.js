@@ -134,5 +134,15 @@ export const config = {
     damage: 1,
     recover: 0.8, // seconds he is off balance after a thrust: the moment to hit him
     rest: [0.5, 1.3], // shortest and longest pause before he attacks again
+    thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
+    // His musket shot, used when the hero is too far off to charge.
+    shot: {
+      range: 9, // he fires only when the hero is further away than this
+      aimTime: 1.5, // seconds he takes aim before firing: the warning
+      lockTime: 0.3, // for this long before the shot his aim no longer follows the hero
+      spread: 0.55, // the ball hits if it passes within this many metres of the hero
+      damage: 2,
+      reloadSpeed: 0.8, // playback speed of his reloading (the animation is 3.3 s long)
+    },
   },
 };
