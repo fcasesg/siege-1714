@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
+import { loadMusket, holdInBothHands } from './weapons.js';
 
 // A practice soldier who stands still and takes hits: the Bourbon line
 // infantryman (off-white coat, red cuffs, black tricorn).
+const GUARD = 'Rifle_Turn_Left'; // its first moment is a two-handed low guard
+
 export async function createSoldier(scene, position) {
   const group = new THREE.Group();
   group.position.copy(position);
@@ -16,7 +19,11 @@ export async function createSoldier(scene, position) {
     if (o.isMesh) materials.push(o.material);
   });
   group.add(character.model);
-  character.play('Combat_Stance');
+  // On guard: musket held low in both hands, bayonet forward.
+  const guard = (fade) => character.hold(GUARD, 0, fade);
+  guard(0);
+  character.update(0);
+  holdInBothHands(character, await loadMusket());
 
   const contactShadow = addContactShadow(scene, character);
   const home = position.clone();
@@ -74,13 +81,13 @@ export async function createSoldier(scene, position) {
           soldier.health = config.soldier.health;
           soldier.position.copy(home);
           soldier.shove.set(0, 0, 0);
-          character.play('Combat_Stance', { fade: 0 });
+          guard(0);
         }
         return;
       }
       if (soldier.reacting > 0) {
         soldier.reacting -= dt;
-        if (soldier.reacting <= 0) character.play('Combat_Stance', { fade: 0.25 });
+        if (soldier.reacting <= 0) guard(0.25);
       }
       if (soldier.reacting > 0) return; // no turning while he is flinching
 
@@ -90,7 +97,7 @@ export async function createSoldier(scene, position) {
         const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
         const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
         if (Math.abs(diff) > config.soldier.turnStart) {
-          const name = diff > 0 ? 'Idle_Turn_Left' : 'Idle_Turn_Right';
+          const name = diff > 0 ? 'Rifle_Turn_Left' : 'Rifle_Aim_Turn_Right';
           const action = character.play(name, { loop: false, fade: 0.15, speed: config.soldier.turnSpeed });
           soldier.turning = { name, action, from: soldier.facing, angle: diff };
         }
@@ -102,7 +109,7 @@ export async function createSoldier(scene, position) {
         group.rotation.y = soldier.facing;
         if (done) {
           soldier.turning = null;
-          character.play('Combat_Stance', { fade: 0.25 });
+          guard(0.25);
         }
       }
     },

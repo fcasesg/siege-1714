@@ -104,6 +104,12 @@ export async function loadCharacter(url) {
       current = next;
       return next;
     },
+    // Freeze on one moment of an animation and stay there (a held pose).
+    hold(name, time = 0, fade = 0.2) {
+      const action = character.play(name, { loop: false, fade, speed: 0 });
+      if (action) action.time = time;
+      return action;
+    },
     update(dt) {
       mixer.update(dt);
     },

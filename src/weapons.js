@@ -1,38 +1,68 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { config } from './config.js';
 
-// The sickle, built to the outline of the owner's concept picture
-// (assets-src/concepts/sickle.png): stubby wooden handle, iron collar, and a
-// wide crescent blade that tapers to a point. Stand-in until the generated model arrives.
-export function createSickle() {
-  const sickle = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4526, roughness: 0.85 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x8a857c, roughness: 0.55, metalness: 0.3 });
+const loader = new GLTFLoader();
 
-  // Handle: rounded at the butt, slightly narrower towards the blade.
-  const profile = [[0, -0.062], [0.014, -0.06], [0.021, -0.048], [0.022, -0.03], [0.02, 0.01], [0.017, 0.056]];
-  const handle = new THREE.Mesh(new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 10), wood);
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.019, 0.026, 10), iron);
-  collar.position.y = 0.066;
-  sickle.add(handle, collar);
-
-  // Blade outline traced from the picture (pixels), then scaled to metres.
-  const px = ([x, y]) => new THREE.Vector2((y - 300) * 0.00029, (x - 260) * 0.00029);
-  const outer = [[540, 255], [700, 170], [900, 105], [1100, 110], [1300, 220], [1440, 420], [1480, 620], [1440, 800], [1350, 935]];
-  const inner = [[1392, 780], [1372, 600], [1285, 430], [1150, 305], [950, 235], [750, 262], [545, 345]];
-  const shape = new THREE.Shape();
-  shape.moveTo(px(outer[0]).x, px(outer[0]).y);
-  shape.splineThru(outer.slice(1).map(px));
-  shape.splineThru(inner.map(px));
-  shape.closePath();
-  const blade = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: 0.004, bevelEnabled: false, curveSegments: 24 }), iron);
-  blade.position.z = -0.002;
-  sickle.add(blade);
-
-  sickle.traverse((o) => {
-    if (o.isMesh) o.castShadow = true;
+// Load a weapon or other object made in Meshy. These files come about one metre
+// long, lying along the left-right axis exactly as in the concept picture.
+async function loadProp(url) {
+  const gltf = await loader.loadAsync(url);
+  gltf.scene.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    // Fully metallic surfaces show only reflections, and this scene has nothing
+    // to reflect, so they would come out black. Keep iron mostly matte instead.
+    o.material.metalness = Math.min(o.material.metalness, 0.35);
   });
+  return gltf.scene;
+}
+
+// The sickle. Returned so that its grip is at the centre, the handle runs
+// "up" and the blade hooks to one side: the layout the hand attachment expects.
+export async function loadSickle() {
+  const model = await loadProp('/assets/models/sickle.glb');
+  const c = config.sickle;
+  model.rotation.y = Math.PI; // the file is turned round compared with the picture
+  model.position.set(-c.gripAt[0], -c.gripAt[1], 0); // move the grip to the centre
+  const turned = new THREE.Group();
+  turned.add(model);
+  turned.rotation.z = Math.PI / 2; // handle upright
+  turned.scale.setScalar(c.length / 0.95);
+  const sickle = new THREE.Group();
+  sickle.add(turned);
   return sickle;
+}
+
+// The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
+export async function loadMusket() {
+  const model = await loadProp('/assets/models/musket.glb');
+  model.scale.setScalar(config.musket.length / 0.96);
+  model.rotation.y = Math.PI; // the file has the muzzle pointing the other way
+  const musket = new THREE.Group();
+  musket.add(model);
+  return musket;
+}
+
+// Put a long gun into a character's two hands. Call it while the character is
+// standing in a gun-holding pose: the gun is lined up from the right hand to the
+// left hand as they are at that moment, then fixed to the right hand.
+export function holdInBothHands(character, gun, c = config.musket) {
+  const right = character.bone('RightHand');
+  const left = character.bone('LeftHand');
+  if (!right || !left) return;
+  character.model.updateWorldMatrix(true, true);
+  const r = right.getWorldPosition(new THREE.Vector3());
+  const l = left.getWorldPosition(new THREE.Vector3());
+  const along = l.clone().sub(r).normalize();
+  const up = new THREE.Vector3(0, 1, 0).addScaledVector(along, -along.y).normalize();
+  const side = new THREE.Vector3().crossVectors(along, up);
+  gun.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, up, side));
+  gun.rotateX(c.roll);
+  // The right hand holds the narrow part of the stock, which is behind the gun's middle.
+  gun.position.copy(r).addScaledVector(along, c.gripBehindMiddle + c.forward).addScaledVector(up, c.raise);
+  gun.updateMatrixWorld(true);
+  right.attach(gun); // from now on it follows the right hand
 }
 
 // Fix an object into a character's hand so it follows every animation.

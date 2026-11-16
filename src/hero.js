@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
-import { createSickle, attachToHand } from './weapons.js';
+import { loadSickle, attachToHand } from './weapons.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -12,7 +12,7 @@ export async function createHero(scene) {
   character.model.rotation.y = Math.PI; // the file faces the other way from the game's "forward"
   group.add(character.model);
   character.play('Idle_4');
-  const sickle = createSickle();
+  const sickle = await loadSickle();
   const sickleHolder = attachToHand(character, sickle);
 
   const contactShadow = addContactShadow(scene, character);

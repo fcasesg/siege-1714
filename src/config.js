@@ -38,10 +38,20 @@ export const config = {
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
   },
-  // The sickle in the hero's right hand (a code-built stand-in until the real one arrives).
+  // The sickle in the hero's right hand.
   sickle: {
+    length: 0.42, // tip to butt, in metres
+    gripAt: [-0.336, 0.144], // where the hand holds it, measured on the model file
     offset: [0, 0.08, -0.03], // where the grip sits relative to the wrist
     rotation: [0, 0.8, Math.PI / 2], // how the sickle is turned in the hand
+  },
+  // The soldier's musket with fixed bayonet.
+  musket: {
+    length: 1.9, // butt to bayonet tip, in metres
+    gripBehindMiddle: 0.58, // the right hand holds it this far behind the middle
+    forward: 0, // slide the gun forward (+) or back (-) through the hands
+    raise: 0, // lift (+) or lower (-) the gun in the hands
+    roll: 0, // twist the gun about its own length
   },
   // Fast attack: three chained sickle cuts, all taken from one animation.
   combo: {
