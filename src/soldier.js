@@ -26,9 +26,9 @@ function pushOut(position, radius, colliders) {
   }
 }
 
-export async function createSoldier(scene, position) {
+export async function createSoldier(scene) {
   const group = new THREE.Group();
-  group.position.copy(position);
+  group.visible = false; // he waits out of sight until a wave sends him in
   scene.add(group);
 
   const character = await loadCharacter('/assets/models/bourbon_infantryman.glb');
@@ -72,14 +72,18 @@ export async function createSoldier(scene, position) {
   }
 
   const contactShadow = addContactShadow(scene, character);
-  const home = position.clone();
+  contactShadow.setVisible(false);
   const soldier = {
     group,
     character,
     position: group.position,
     radius: config.soldier.radius,
     health: config.soldier.health,
-    alive: true,
+    alive: false,
+    active: false, // false while he waits, unseen, for his wave
+    inView: true, // whether the player can see him; unseen soldiers attack less often
+    squad: null, // set by the wave director: decides who may strike or shoot right now
+    goal: null, // a spot he must reach first (the way in through the breach)
     deadFor: 0,
     reacting: 0, // time left in the flinch animation
     facing: 0, // which way he faces, as an angle
@@ -117,20 +121,34 @@ export async function createSoldier(scene, position) {
         soldier.reacting = 0.6;
       }
     },
-    // Put him back where he started, unhurt.
-    reset() {
+    // Send him into the fight at a given spot, fresh. `goal` is a point he runs to first.
+    spawn(position, goal = null) {
+      soldier.active = true;
       soldier.alive = true;
       soldier.health = config.soldier.health;
-      soldier.position.copy(home);
+      soldier.position.copy(position);
       soldier.shove.set(0, 0, 0);
       soldier.state = 'guard';
-      soldier.rest = 1.5;
+      soldier.rest = 1 + Math.random();
       soldier.loaded = true;
       soldier.reacting = 0;
       soldier.turning = null;
+      soldier.goal = goal ? goal.clone() : null;
+      soldier.facing = 0;
+      group.rotation.y = 0;
+      group.visible = true;
+      contactShadow.setVisible(true);
       guard(0);
     },
+    // Take him off the field (also clears away his body).
+    remove() {
+      soldier.active = false;
+      soldier.alive = false;
+      group.visible = false;
+      contactShadow.setVisible(false);
+    },
     update(dt, hero, colliders = []) {
+      if (!soldier.active) return;
       soldier.step(dt, hero, colliders);
       // Lean back before the thrust and forward into it.
       const wantLean = soldier.state === 'windup' ? -0.16 : soldier.state === 'lunge' ? 0.22 : 0;
@@ -158,10 +176,7 @@ export async function createSoldier(scene, position) {
       const glow = config.feel.flash > 0 ? (soldier.flash / config.feel.flash) * 0.28 : 0;
       for (const m of materials) m.emissive.setScalar(glow);
       if (!soldier.alive) {
-        soldier.deadFor += dt;
-        if (soldier.deadFor > config.soldier.respawnDelay) {
-          soldier.reset();
-        }
+        soldier.deadFor += dt; // his body lies where it fell until the next wave
         return;
       }
       if (soldier.reacting > 0) {
@@ -180,7 +195,8 @@ export async function createSoldier(scene, position) {
         soldier.facing += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
         group.rotation.y = soldier.facing;
       };
-      soldier.rest = Math.max(0, soldier.rest - dt);
+      // Soldiers the player cannot see take much longer between attacks.
+      soldier.rest = Math.max(0, soldier.rest - dt * (soldier.inView ? 1 : 0.3));
       soldier.timer -= dt;
 
       if (soldier.state === 'windup') {
@@ -271,21 +287,46 @@ export async function createSoldier(scene, position) {
       }
 
       const heroAlive = hero.alive !== false;
+      const squad = soldier.squad;
+      if (soldier.goal) {
+        // First get inside: run to the spot beyond the breach, unless the hero is right there.
+        const gx = soldier.goal.x - soldier.position.x;
+        const gz = soldier.goal.z - soldier.position.z;
+        const left = Math.hypot(gx, gz);
+        if (left < 0.6 || distance < 3) soldier.goal = null;
+        else {
+          if (soldier.state !== 'advance') {
+            soldier.state = 'advance';
+            character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 });
+          }
+          const to = Math.atan2(-gx, -gz);
+          const turn = Math.atan2(Math.sin(to - soldier.facing), Math.cos(to - soldier.facing));
+          soldier.facing += Math.sign(turn) * Math.min(Math.abs(turn), 6 * dt);
+          group.rotation.y = soldier.facing;
+          soldier.position.x -= Math.sin(soldier.facing) * c.walkSpeed * dt;
+          soldier.position.z -= Math.cos(soldier.facing) * c.walkSpeed * dt;
+          pushOut(soldier.position, soldier.radius, colliders);
+          return;
+        }
+      }
       if (heroAlive && distance > c.shot.range) {
         // Too far to charge: shoot if the musket is loaded, otherwise load it.
         if (Math.abs(diff) > 0.5) {
           face(4);
           return;
         }
-        if (soldier.loaded) {
+        if (soldier.loaded && squad && !squad.mayShoot(soldier)) {
+          // Someone else is taking the shot: close in instead of standing about.
+        } else if (soldier.loaded) {
           soldier.state = 'aim';
           soldier.timer = c.shot.aimTime;
           character.hold(AIM, 0, 0.3);
+          return;
         } else {
           soldier.state = 'reload';
           character.play(RELOAD, { loop: false, fade: 0.25, speed: c.shot.reloadSpeed });
+          return;
         }
-        return;
       }
       if (heroAlive && distance > c.attackRange) {
         // Advance on him, musket levelled.
@@ -324,7 +365,7 @@ export async function createSoldier(scene, position) {
         return;
       }
       face(2.5);
-      if (heroAlive && soldier.rest === 0 && Math.abs(diff) < 0.35) {
+      if (heroAlive && soldier.rest === 0 && Math.abs(diff) < 0.35 && (!squad || squad.mayStrike(soldier))) {
         soldier.state = 'windup';
         soldier.timer = c.windup;
         guard(0.1);

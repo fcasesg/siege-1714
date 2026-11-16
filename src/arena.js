@@ -321,6 +321,7 @@ export async function createArena(scene) {
     colliders,
     occluders,
     heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),
+    breach: new THREE.Vector3(0, 0, wallZ), // the middle of the way in through the wall
     update(dt, time) {
       for (const fire of fires) fire.update(dt, time);
     },

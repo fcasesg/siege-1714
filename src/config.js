@@ -115,6 +115,19 @@ export const config = {
     blood: 6, // droplets per hit
     finisherKnockback: 0.9, // the third cut shoves much further
   },
+  // Waves of soldiers coming through the breach.
+  waves: {
+    first: 2, // soldiers in the first wave
+    growth: 1, // extra soldiers per wave
+    most: 6, // the most soldiers ever in one wave
+    firstDelay: 3, // seconds before the first wave
+    rest: 5, // seconds of quiet between waves
+    spacing: 1.1, // seconds between one soldier and the next coming through
+    strikers: 2, // how many may be thrusting at the hero at the same moment
+    shotGap: 3, // least seconds between one soldier's shot and the next soldier taking aim
+    elbowRoom: 1.1, // how close together they may stand
+    healBetween: 1, // health the hero gets back when a wave is beaten
+  },
   soldier: {
     health: 6,
     radius: 0.4,

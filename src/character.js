@@ -1,19 +1,28 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // Loads an animated character file and gives simple controls for it:
 // play an animation by name, blending smoothly from the previous one.
 const loader = new GLTFLoader();
+const files = new Map(); // each character file is read and prepared once, however many copies are made
 
 export async function loadCharacter(url) {
-  const gltf = await loader.loadAsync(url);
-  const model = gltf.scene;
+  if (!files.has(url)) files.set(url, loader.loadAsync(url).then(prepare));
+  const { gltf, turns } = await files.get(url);
+  // Every character gets its own copy of the body and skeleton; the heavy data is shared.
+  const model = cloneSkinned(gltf.scene);
   model.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
     o.frustumCulled = false; // the body moves away from its resting box when animated
   });
+  return makeCharacter(gltf, turns, model);
+}
+
+// One-off work on a character file's animations.
+function prepare(gltf) {
 
   // The animations move the hips forward as he steps. The game moves the
   // character itself, so keep the hips on the spot (up and down is kept).
@@ -56,7 +65,10 @@ export async function loadCharacter(url) {
     }
     turns[clip.name] = { times: Array.from(track.times), angles, total: angles[angles.length - 1], duration: clip.duration };
   }
+  return { gltf, turns };
+}
 
+function makeCharacter(gltf, turns, model) {
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const clip of gltf.animations) actions[clip.name] = mixer.clipAction(clip);
@@ -180,6 +192,10 @@ export function addContactShadow(scene, character) {
   const hips = character.bone('Hips');
   const p = new THREE.Vector3();
   return {
+    setVisible(visible) {
+      body.visible = visible;
+      for (const f of feet) f.blob.visible = visible;
+    },
     update() {
       hips.getWorldPosition(p);
       body.position.set(p.x, 0.02, p.z);

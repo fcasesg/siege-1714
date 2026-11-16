@@ -4,7 +4,7 @@ import { createInput } from './input.js';
 import { createFollowCamera } from './camera.js';
 import { createHero } from './hero.js';
 import { createArena } from './arena.js';
-import { createSoldier } from './soldier.js';
+import { createWaves } from './waves.js';
 import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { loadModel } from './models.js';
@@ -21,8 +21,9 @@ const scene = new THREE.Scene();
 const arena = await createArena(scene);
 const hero = await createHero(scene);
 hero.position.copy(arena.heroStart);
-// One practice soldier, a few steps in front of the hero.
-const enemies = [await createSoldier(scene, arena.heroStart.clone().add(new THREE.Vector3(0, 0, -5)))];
+// The soldiers, who come through the breach in waves.
+const waves = await createWaves(scene, arena.breach);
+const enemies = waves.soldiers;
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
@@ -59,9 +60,21 @@ hero.onHurt = (fromX, fromZ) => {
   const d = Math.hypot(dx, dz) || 1;
   blood.burst(hero.position.x, 1.15, hero.position.z, dx / d, dz / d, config.feel.blood * 2);
 };
+// Wave announcements, top of the screen.
+const waveEl = document.getElementById('wave');
+let waveShown = 0;
+waves.onWave = (n) => {
+  waveEl.textContent = `Wave ${n}`;
+  waveShown = 3;
+};
+waves.onCleared = () => {
+  hero.health = Math.min(config.hero.health, hero.health + config.waves.healBetween);
+  waveEl.textContent = 'The breach holds';
+  waveShown = 3;
+};
 function restart() {
   hero.reset(arena.heroStart);
-  for (const e of enemies) e.reset();
+  waves.restart();
   fallenFor = 0;
   fallenEl.style.opacity = 0;
 }
@@ -70,6 +83,8 @@ window.addEventListener('keydown', (e) => {
 });
 function updateHud(dt) {
   [...healthEl.children].forEach((pip, i) => pip.classList.toggle('lost', i >= hero.health));
+  waveShown = Math.max(0, waveShown - dt);
+  waveEl.style.opacity = Math.min(1, waveShown);
   woundFlash = Math.max(0, woundFlash - dt * 1.6);
   woundEl.style.opacity = hero.alive ? woundFlash * 0.7 : 0.55;
   if (!hero.alive) {
@@ -99,6 +114,7 @@ function frame() {
   const fightDt = hitStop > 0 ? dt * 0.04 : dt;
   hitStop -= dt;
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
+  waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   updateHud(dt);
   blood.update(dt);
@@ -120,4 +136,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves };

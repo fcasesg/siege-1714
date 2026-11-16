@@ -29,6 +29,10 @@
         position: fixed; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0;
         transition: opacity 1s; font: 30px/1.5 Georgia, serif; color: #d8d2c4; text-shadow: 0 2px 8px #000;
       }
+      #wave {
+        position: fixed; left: 0; right: 0; top: 9%; text-align: center; pointer-events: none; opacity: 0;
+        font: 26px/1.4 Georgia, serif; letter-spacing: 0.08em; color: #d8d2c4; text-shadow: 0 2px 8px #000;
+      }
       #fallen small { display: block; font-size: 15px; opacity: 0.8; }
     </style>
   </head>
@@ -36,6 +40,7 @@
     <div id="fps">-- fps</div>
     <div id="wound"></div>
     <div id="health"></div>
+    <div id="wave"></div>
     <div id="fallen">You have fallen<small>Press R to stand again</small></div>
     <div id="hint">Click to take control · WASD to move · mouse to look · left click: cut · right click: spin · space: roll · Esc to release</div>
     <script type="module" src="/src/main.js"></script>
