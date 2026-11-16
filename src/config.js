@@ -39,6 +39,9 @@ export const config = {
     runSpeed: 5.0,
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
+    health: 5, // bayonet wounds he can take
+    hurtTime: 0.4, // seconds he staggers after a wound, unable to act
+    hurtShield: 0.8, // seconds after a wound in which he cannot be wounded again
   },
   // The sickle in the hero's right hand.
   sickle: {
@@ -118,5 +121,18 @@ export const config = {
     turnSpeed: 1.0, // playback speed of his turning animation
     turnStart: 0.7, // he only turns once the hero is this far off his front (about 40 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
+    // His bayonet attack: he closes in, stops, draws back, then lunges.
+    walkSpeed: 2.3, // how fast he advances on the hero
+    backSpeed: 1.5, // how fast he gives ground when the hero is on top of him
+    closest: 1.35, // his lunge stops this far short of the hero
+    attackRange: 2.3, // he stops and prepares the thrust at this distance
+    windup: 0.6, // seconds he draws back before the lunge: the warning to roll
+    lungeTime: 0.25, // seconds the lunge lasts
+    lungeSpeed: 6.5, // how fast he drives forward in the lunge
+    reach: 1.9, // how far in front of him the bayonet wounds
+    aim: 0.45, // half-width of the thrust in radians (about 25 degrees each side)
+    damage: 1,
+    recover: 0.8, // seconds he is off balance after a thrust: the moment to hit him
+    rest: [0.5, 1.3], // shortest and longest pause before he attacks again
   },
 };

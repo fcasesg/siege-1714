@@ -3,9 +3,25 @@ import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadMusket, holdInBothHands } from './weapons.js';
 
-// A practice soldier who stands still and takes hits: the Bourbon line
-// infantryman (off-white coat, red cuffs, black tricorn).
+// The Bourbon line infantryman (off-white coat, red cuffs, black tricorn).
+// He advances on the hero, stops, draws back and lunges with the bayonet.
 const GUARD = 'Rifle_Turn_Left'; // its first moment is a two-handed low guard
+const ADVANCE = 'Rifle_Charge_inplace'; // running with the musket levelled
+const RETREAT = 'Walk_Backward_While_Shooting'; // stepping back with the musket up
+
+// Push a round body back out of any solid box it has walked into.
+function pushOut(position, radius, colliders) {
+  for (const box of colliders) {
+    const nx = Math.max(box.minX, Math.min(position.x, box.maxX));
+    const nz = Math.max(box.minZ, Math.min(position.z, box.maxZ));
+    const ox = position.x - nx;
+    const oz = position.z - nz;
+    const d = Math.hypot(ox, oz);
+    if (d >= radius || d < 1e-6) continue;
+    position.x = nx + (ox / d) * radius;
+    position.z = nz + (oz / d) * radius;
+  }
+}
 
 export async function createSoldier(scene, position) {
   const group = new THREE.Group();
@@ -38,6 +54,11 @@ export async function createSoldier(scene, position) {
     reacting: 0, // time left in the flinch animation
     facing: 0, // which way he faces, as an angle
     turning: null, // the turn in progress while he steps round to face the hero
+    state: 'guard', // guard, advance, retreat, windup, lunge or recover
+    timer: 0, // time left in the current windup, lunge or recovery
+    rest: 1, // time before he may attack again
+    struck: false, // whether this lunge has already wounded the hero
+    lean: 0, // how far he is leaning back (-) or forward (+)
     flash: 0, // time left glowing pale after a hit
     shove: new THREE.Vector3(), // distance still to slide back after a hit
     // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
@@ -50,6 +71,11 @@ export async function createSoldier(scene, position) {
       soldier.shove.set((dx / d) * push, 0, (dz / d) * push);
       soldier.flash = config.feel.flash;
       soldier.turning = null;
+      // A blow knocks him out of his preparation, but not out of a lunge already under way.
+      if (soldier.state !== 'lunge') {
+        soldier.state = 'guard';
+        soldier.rest = Math.max(soldier.rest, 0.5);
+      }
       if (soldier.health <= 0) {
         soldier.alive = false;
         soldier.deadFor = 0;
@@ -59,11 +85,28 @@ export async function createSoldier(scene, position) {
         soldier.reacting = 0.6;
       }
     },
-    update(dt, heroPosition) {
-      soldier.step(dt, heroPosition);
+    // Put him back where he started, unhurt.
+    reset() {
+      soldier.alive = true;
+      soldier.health = config.soldier.health;
+      soldier.position.copy(home);
+      soldier.shove.set(0, 0, 0);
+      soldier.state = 'guard';
+      soldier.rest = 1.5;
+      soldier.reacting = 0;
+      soldier.turning = null;
+      guard(0);
+    },
+    update(dt, hero, colliders = []) {
+      soldier.step(dt, hero, colliders);
+      // Lean back before the thrust and forward into it.
+      const wantLean = soldier.state === 'windup' ? -0.16 : soldier.state === 'lunge' ? 0.22 : 0;
+      soldier.lean += (wantLean - soldier.lean) * (1 - Math.exp(-14 * dt));
+      character.model.rotation.x = -soldier.lean;
       contactShadow.update();
     },
-    step(dt, heroPosition) {
+    step(dt, hero, colliders) {
+      const heroPosition = hero.position;
       character.update(dt);
       // Slide back quickly instead of jumping, so the shove reads as a push.
       const k = 1 - Math.exp(-18 * dt);
@@ -77,11 +120,7 @@ export async function createSoldier(scene, position) {
       if (!soldier.alive) {
         soldier.deadFor += dt;
         if (soldier.deadFor > config.soldier.respawnDelay) {
-          soldier.alive = true;
-          soldier.health = config.soldier.health;
-          soldier.position.copy(home);
-          soldier.shove.set(0, 0, 0);
-          guard(0);
+          soldier.reset();
         }
         return;
       }
@@ -91,17 +130,58 @@ export async function createSoldier(scene, position) {
       }
       if (soldier.reacting > 0) return; // no turning while he is flinching
 
-      // Face the hero the way a man does: ignore small changes; when the hero has
-      // moved well round him, step round with a turning animation.
-      if (!soldier.turning) {
-        const want = Math.atan2(soldier.position.x - heroPosition.x, soldier.position.z - heroPosition.z);
-        const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
-        if (Math.abs(diff) > config.soldier.turnStart) {
-          const name = diff > 0 ? 'Rifle_Turn_Left' : 'Rifle_Aim_Turn_Right';
-          const action = character.play(name, { loop: false, fade: 0.15, speed: config.soldier.turnSpeed });
-          soldier.turning = { name, action, from: soldier.facing, angle: diff };
+      const c = config.soldier;
+      const toHeroX = heroPosition.x - soldier.position.x;
+      const toHeroZ = heroPosition.z - soldier.position.z;
+      const distance = Math.hypot(toHeroX, toHeroZ);
+      const want = Math.atan2(-toHeroX, -toHeroZ);
+      const diff = Math.atan2(Math.sin(want - soldier.facing), Math.cos(want - soldier.facing));
+      const face = (speed) => {
+        soldier.facing += Math.sign(diff) * Math.min(Math.abs(diff), speed * dt);
+        group.rotation.y = soldier.facing;
+      };
+      soldier.rest = Math.max(0, soldier.rest - dt);
+      soldier.timer -= dt;
+
+      if (soldier.state === 'windup') {
+        // Drawing back. He still follows the hero for the first half, then commits to a line.
+        if (soldier.timer > c.windup * 0.5) face(3);
+        if (soldier.timer <= 0) {
+          soldier.state = 'lunge';
+          soldier.timer = c.lungeTime;
+          soldier.struck = false;
+          character.play(ADVANCE, { fade: 0.06, speed: 1.6 });
         }
-      } else {
+        return;
+      }
+      if (soldier.state === 'lunge') {
+        // He drives forward, but pulls up a bayonet's length short of running into the hero.
+        if (distance > c.closest) {
+          soldier.position.x -= Math.sin(soldier.facing) * c.lungeSpeed * dt;
+          soldier.position.z -= Math.cos(soldier.facing) * c.lungeSpeed * dt;
+          pushOut(soldier.position, soldier.radius, colliders);
+        }
+        // The bayonet wounds the hero if he is in front and within reach, unless he is rolling.
+        if (!soldier.struck && distance < c.reach && Math.abs(diff) < c.aim && hero.takeHit) {
+          soldier.struck = hero.takeHit(c.damage, soldier.position.x, soldier.position.z);
+        }
+        if (soldier.timer <= 0) {
+          soldier.state = 'recover';
+          soldier.timer = c.recover;
+          guard(0.2);
+        }
+        return;
+      }
+      if (soldier.state === 'recover') {
+        if (soldier.timer <= 0) {
+          soldier.state = 'guard';
+          soldier.rest = c.rest[0] + Math.random() * (c.rest[1] - c.rest[0]);
+        }
+        return;
+      }
+
+      // A turn on the spot, once started, plays to its end.
+      if (soldier.turning) {
         const turn = soldier.turning;
         const done = !turn.action.isRunning() || turn.action.time >= character.turns[turn.name].duration - 0.02;
         const progress = done ? 1 : character.turnProgress(turn.name, turn.action.time);
@@ -111,6 +191,51 @@ export async function createSoldier(scene, position) {
           soldier.turning = null;
           guard(0.25);
         }
+        return;
+      }
+
+      const heroAlive = hero.alive !== false;
+      if (heroAlive && distance > c.attackRange) {
+        // Advance on him, musket levelled.
+        if (soldier.state !== 'advance') {
+          soldier.state = 'advance';
+          character.play(ADVANCE, { fade: 0.2, speed: 0.75 });
+        }
+        face(5);
+        const step = Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05);
+        soldier.position.x -= Math.sin(soldier.facing) * step;
+        soldier.position.z -= Math.cos(soldier.facing) * step;
+        pushOut(soldier.position, soldier.radius, colliders);
+        return;
+      }
+      if (heroAlive && distance < c.attackRange - 0.8) {
+        // Too close to use the bayonet: give ground, musket up, until there is room again.
+        if (soldier.state !== 'retreat') {
+          soldier.state = 'retreat';
+          character.play(RETREAT, { fade: 0.2, speed: 1.1 });
+        }
+        face(5);
+        soldier.position.x += Math.sin(soldier.facing) * c.backSpeed * dt;
+        soldier.position.z += Math.cos(soldier.facing) * c.backSpeed * dt;
+        pushOut(soldier.position, soldier.radius, colliders);
+        return;
+      }
+      if (soldier.state === 'advance' || soldier.state === 'retreat') {
+        soldier.state = 'guard';
+        guard(0.2);
+      }
+      // On guard at striking distance. If the hero has got well round him, step round to face him.
+      if (Math.abs(diff) > c.turnStart) {
+        const name = diff > 0 ? 'Rifle_Turn_Left' : 'Rifle_Aim_Turn_Right';
+        const action = character.play(name, { loop: false, fade: 0.15, speed: c.turnSpeed });
+        soldier.turning = { name, action, from: soldier.facing, angle: diff };
+        return;
+      }
+      face(2.5);
+      if (heroAlive && soldier.rest === 0 && Math.abs(diff) < 0.35) {
+        soldier.state = 'windup';
+        soldier.timer = c.windup;
+        guard(0.1);
       }
     },
   };

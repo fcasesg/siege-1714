@@ -18,10 +18,25 @@
         font: 14px/1.4 Georgia, serif; color: #d8d2c4; opacity: 0.8;
         pointer-events: none;
       }
+      #health { position: fixed; left: 24px; bottom: 22px; display: flex; gap: 5px; pointer-events: none; }
+      #health i { width: 26px; height: 9px; background: #9c1f16; border: 1px solid rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 1px rgba(216, 210, 196, 0.25); }
+      #health i.lost { background: rgba(0, 0, 0, 0.45); }
+      #wound {
+        position: fixed; inset: 0; pointer-events: none; opacity: 0;
+        background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 55%, rgba(110, 8, 4, 0.85) 100%);
+      }
+      #fallen {
+        position: fixed; left: 0; right: 0; top: 40%; text-align: center; pointer-events: none; opacity: 0;
+        transition: opacity 1s; font: 30px/1.5 Georgia, serif; color: #d8d2c4; text-shadow: 0 2px 8px #000;
+      }
+      #fallen small { display: block; font-size: 15px; opacity: 0.8; }
     </style>
   </head>
   <body>
     <div id="fps">-- fps</div>
+    <div id="wound"></div>
+    <div id="health"></div>
+    <div id="fallen">You have fallen<small>Press R to stand again</small></div>
     <div id="hint">Click to take control · WASD to move · mouse to look · left click: cut · right click: spin · space: roll · Esc to release</div>
     <script type="module" src="/src/main.js"></script>
   </body>

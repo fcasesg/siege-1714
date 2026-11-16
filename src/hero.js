@@ -222,8 +222,51 @@ export async function createHero(scene) {
     }
   }
 
+  let hurt = 0; // time left staggering after a wound
+  let shield = 0; // time left in which he cannot be wounded again
+
   const hero = {
     group,
+    health: config.hero.health,
+    alive: true,
+    onHurt: null, // set by the game: called when he is wounded
+    // A soldier's blow. Returns true if it wounded him (false if he rolled through it).
+    takeHit(damage, fromX, fromZ) {
+      if (!hero.alive || hero.invulnerable || shield > 0) return false;
+      hero.health -= damage;
+      attack = null;
+      heavy = null;
+      dodge = null;
+      shield = config.hero.hurtShield;
+      // Knocked a short way back from the blow.
+      const dx = hero.position.x - fromX;
+      const dz = hero.position.z - fromZ;
+      const d = Math.hypot(dx, dz) || 1;
+      hero.position.x += (dx / d) * 0.5;
+      hero.position.z += (dz / d) * 0.5;
+      if (hero.health <= 0) {
+        hero.alive = false;
+        character.play('Dead', { loop: false, fade: 0.1 });
+      } else {
+        hurt = config.hero.hurtTime;
+        character.play('Hit_Reaction_1', { loop: false, fade: 0.06, speed: 1.8 });
+      }
+      if (hero.onHurt) hero.onHurt();
+      return true;
+    },
+    // Back on his feet at a given spot, unhurt.
+    reset(position) {
+      hero.health = config.hero.health;
+      hero.alive = true;
+      hero.invulnerable = false;
+      hero.position.copy(position);
+      attack = null;
+      heavy = null;
+      dodge = null;
+      hurt = 0;
+      shield = 0;
+      character.play('Idle_4', { fade: 0 });
+    },
     character,
     sickle,
     sickleHolder,
@@ -241,6 +284,13 @@ export async function createHero(scene) {
     },
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
+      shield = Math.max(0, shield - dt);
+      if (!hero.alive) return;
+      if (hurt > 0) {
+        hurt -= dt;
+        resolveCollisions(colliders, enemies);
+        return;
+      }
 
       dodgeRest = Math.max(0, dodgeRest - dt);
       // A roll can interrupt the sickle combo, but not the heavy swing.

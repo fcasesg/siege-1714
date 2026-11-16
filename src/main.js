@@ -41,6 +41,36 @@ hero.onHit = (soldier, finisher) => {
   blood.burst(soldier.position.x - (dx / d) * 0.2, 1.2, soldier.position.z - (dz / d) * 0.2, dx / d, dz / d, finisher ? f.blood * 2 : f.blood);
 };
 
+// Health bar, the red edge that flashes when he is wounded, and the message when he falls.
+const healthEl = document.getElementById('health');
+const woundEl = document.getElementById('wound');
+const fallenEl = document.getElementById('fallen');
+for (let i = 0; i < config.hero.health; i++) healthEl.appendChild(document.createElement('i'));
+let woundFlash = 0;
+let fallenFor = 0;
+hero.onHurt = () => {
+  woundFlash = 1;
+  rig.shake(0.12);
+};
+function restart() {
+  hero.reset(arena.heroStart);
+  for (const e of enemies) e.reset();
+  fallenFor = 0;
+  fallenEl.style.opacity = 0;
+}
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'KeyR' && !hero.alive && fallenFor > 1) restart();
+});
+function updateHud(dt) {
+  [...healthEl.children].forEach((pip, i) => pip.classList.toggle('lost', i >= hero.health));
+  woundFlash = Math.max(0, woundFlash - dt * 1.6);
+  woundEl.style.opacity = hero.alive ? woundFlash * 0.7 : 0.55;
+  if (!hero.alive) {
+    fallenFor += dt;
+    if (fallenFor > 1) fallenEl.style.opacity = 1;
+  }
+}
+
 window.addEventListener('resize', () => {
   rig.camera.aspect = window.innerWidth / window.innerHeight;
   rig.camera.updateProjectionMatrix();
@@ -62,7 +92,8 @@ function frame() {
   const fightDt = hitStop > 0 ? dt * 0.04 : dt;
   hitStop -= dt;
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
-  for (const e of enemies) e.update(fightDt, hero.position);
+  for (const e of enemies) e.update(fightDt, hero, arena.colliders);
+  updateHud(dt);
   blood.update(dt);
   rig.update(dt, input, hero.position, arena.occluders);
   arena.update(dt, elapsed);
@@ -81,4 +112,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart };
