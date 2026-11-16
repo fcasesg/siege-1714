@@ -206,8 +206,15 @@ export async function createArena(scene) {
   }
 
   // Barricade across the street (the owner's model: cart, barrels and timber).
-  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 0.6, maxZ: backZ + 2 });
-  placeModel('barricade', 0, backZ + 0.7, street + 1.2, { solid: false });
+  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2 });
+  // One copy alone looks too neat, so a second, smaller one is thrown against it
+  // at an angle, and both lean a little, as if piled up in a hurry.
+  const pileA = placeModel('barricade', -0.3, backZ + 0.9, street + 1.4, { turn: 0.1, solid: false });
+  pileA.rotation.z = 0.04;
+  const pileB = placeModel('barricade', 0.9, backZ - 0.2, street * 0.75, { turn: -0.45, mirror: true, solid: false });
+  pileB.rotation.x = -0.12;
+  pileB.rotation.z = -0.07;
+  pileB.position.y = -0.12;
 
   // Helpers for larger structures.
   const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
@@ -252,7 +259,7 @@ export async function createArena(scene) {
   // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
   placeModel('gabions', 6.5, wallZ + 17, 3.4);
   placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
-  placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: Math.PI / 2 });
+  placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: -Math.PI / 2 }); // muzzle towards the breach
 
   // Santa Maria del Mar on the skyline to the south-west: a high plain nave
   // between two slender eight-sided towers, shaped after the museum model.
