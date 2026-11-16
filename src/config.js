@@ -15,7 +15,7 @@ export const config = {
     breachWidth: 20, // the gap blown in the wall
     wallHeight: 10,
     wallThickness: 3.5,
-    houseScale: 13.5, // size of the house models; 13.5 makes them about 13 m tall
+    houseHeight: 13, // how tall the house models stand, in metres
     skyLight: 2.6, // soft cold light from everywhere
     dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },

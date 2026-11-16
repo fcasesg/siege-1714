@@ -27,8 +27,8 @@ export async function createArena(scene) {
   // The two merchant houses are left out for now: their Meshy meshes came out
   // broken (large folded triangles sticking out of the front). Put them back in
   // this list once the owner has regenerated them.
-  const HOUSES = ['house_artisan_a', 'house_artisan_b'];
-  const BROKEN = ['house_merchant_a', 'house_merchant_b'];
+  const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_b'];
+  const BROKEN = ['house_merchant_a'];
   const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
@@ -150,7 +150,8 @@ export async function createArena(scene) {
   // The owner's house models, placed in rows. Each faces "forward" (towards +z)
   // in its own holder, which is then turned and placed. An unseen block the same
   // size stops the hero and the camera.
-  const houseScale = a.houseScale;
+  // Models come in different sizes, so each is scaled to stand the same height.
+  const scaleFor = (name) => a.houseHeight / sizeOf(name).y;
   function house(x, z, turn, name, len) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -160,9 +161,10 @@ export async function createArena(scene) {
     // A touch wider than its plot so neighbours overlap and no gap shows between them.
     // Some copies are mirrored left to right so repeats of a model look less alike.
     const flip = rand() < 0.5 ? -1 : 1;
-    modelCopy(name, (flip * len * 1.04) / size.x, houseScale, houseScale, g);
-    const h = size.y * houseScale;
-    const deep = size.z * houseScale;
+    const k = scaleFor(name);
+    modelCopy(name, (flip * len * 1.04) / size.x, k, k, g);
+    const h = size.y * k;
+    const deep = size.z * k;
     const body = add(boxGeometry(len, h, deep), mat.dark, 0, h / 2, -deep / 2, { parent: g, cast: false });
     body.visible = false;
     makeSolid(body);
@@ -177,7 +179,7 @@ export async function createArena(scene) {
       let name;
       do name = list.length < damagedAtStart ? pick(DAMAGED) : pick(HOUSES); while (name === last);
       last = name;
-      const len = sizeOf(name).x * houseScale;
+      const len = sizeOf(name).x * scaleFor(name);
       list.push({ name, len });
       total += len;
     }
