@@ -31,6 +31,9 @@ export async function loadScythe() {
   turned.scale.setScalar(c.length / 0.95);
   const scythe = new THREE.Group();
   scythe.add(turned);
+  // Where the scythe must sit, in its own frame, for the "back" carrying point to be at the centre.
+  const k = c.length / 0.95;
+  scythe.userData.backShift = new THREE.Vector3((c.back.gripAt[1] - c.gripAt[1]) * k, (c.gripAt[0] - c.back.gripAt[0]) * k, 0);
   return scythe;
 }
 

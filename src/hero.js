@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadSickle, loadScythe, attachToHand } from './weapons.js';
+import { reachWithArm } from './ik.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -17,38 +18,55 @@ export async function createHero(scene) {
   // The scythe hangs across his back until the heavy attack, when it moves to his hand.
   const scythe = await loadScythe();
   const scytheOnBack = attachToHand(character, scythe, config.scythe.back, 'Spine2');
+  scythe.position.copy(scythe.userData.backShift);
   const scytheInHand = attachToHand(character, null, config.scythe);
-  // In the heavy swing he holds the scythe in both hands: right hand on the
-  // handle bar, left hand at the butt. Each frame the shaft is lined up from his
-  // left hand through his right, with the blade lying flat and leading the swing.
+  // In the heavy sweep he holds the scythe by its two handle bars. The shaft is
+  // kept level, pointing straight out from his body, with the blade lying flat and
+  // leading the swing; his left arm is bent so that hand reaches the other handle.
   const handBone = character.bone('RightHand');
-  const leftBone = character.bone('LeftHand');
+  const leftArm = [character.bone('LeftArm'), character.bone('LeftForeArm'), character.bone('LeftHand')];
+  const rightShoulder = character.bone('RightArm');
+  const gripRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(...config.scythe.rotation));
   const lastHand = new THREE.Vector3();
   let sweepSide = 1; // which way round the swing is going
   const tmp = {
-    right: new THREE.Vector3(), left: new THREE.Vector3(), out: new THREE.Vector3(), lead: new THREE.Vector3(),
-    flat: new THREE.Vector3(), basis: new THREE.Matrix4(), aim: new THREE.Quaternion(), handQ: new THREE.Quaternion(),
+    hand: new THREE.Vector3(), out: new THREE.Vector3(), lead: new THREE.Vector3(), flat: new THREE.Vector3(),
+    basis: new THREE.Matrix4(), level: new THREE.Quaternion(), handQ: new THREE.Quaternion(), other: new THREE.Vector3(),
   };
-  function holdInBothHands() {
+  const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+  function holdScythe(t) {
+    const c = config.heavy;
+    const weight = smooth((t - (c.hit - 0.6)) / 0.25) * (1 - smooth((t - (c.hit + 0.4)) / 0.3));
     group.updateWorldMatrix(true, true);
-    handBone.getWorldPosition(tmp.right);
-    leftBone.getWorldPosition(tmp.left);
-    tmp.out.subVectors(tmp.right, tmp.left).normalize(); // along the shaft, towards the blade
+    handBone.getWorldPosition(tmp.hand);
+    // The shaft runs from just outside his left side through his right hand, so it
+    // passes beside his body instead of through it.
+    leftArm[0].getWorldPosition(tmp.other);
+    rightShoulder.getWorldPosition(tmp.flat);
+    tmp.other.addScaledVector(tmp.flat.sub(tmp.other), -0.6);
+    tmp.out.set(tmp.hand.x - tmp.other.x, 0, tmp.hand.z - tmp.other.z);
+    if (tmp.out.lengthSq() < 0.01) tmp.out.set(-Math.sin(hero.facing), 0, -Math.cos(hero.facing));
+    tmp.out.normalize();
     tmp.lead.set(-tmp.out.z, 0, tmp.out.x); // level, at right angles to the shaft
-    if (tmp.lead.lengthSq() < 1e-4) return; // shaft pointing straight up: keep the last angle
-    tmp.lead.normalize();
-    const going = (tmp.right.x - lastHand.x) * tmp.lead.x + (tmp.right.z - lastHand.z) * tmp.lead.z;
+    const going = (tmp.hand.x - lastHand.x) * tmp.lead.x + (tmp.hand.z - lastHand.z) * tmp.lead.z;
     if (Math.abs(going) > 0.004) sweepSide = Math.sign(going);
-    lastHand.copy(tmp.right);
+    lastHand.copy(tmp.hand);
     tmp.lead.multiplyScalar(sweepSide);
     tmp.flat.crossVectors(tmp.lead, tmp.out);
-    tmp.aim.setFromRotationMatrix(tmp.basis.makeBasis(tmp.lead, tmp.out, tmp.flat));
+    tmp.level.setFromRotationMatrix(tmp.basis.makeBasis(tmp.lead, tmp.out, tmp.flat));
     handBone.getWorldQuaternion(tmp.handQ);
-    scytheInHand.quaternion.copy(tmp.aim.premultiply(tmp.handQ.invert()));
+    tmp.level.premultiply(tmp.handQ.invert());
+    scytheInHand.quaternion.copy(gripRotation).slerp(tmp.level, weight * c.level);
+    // Left hand onto the second handle bar, further back along the shaft.
+    scytheInHand.updateWorldMatrix(false, true);
+    scythe.localToWorld(tmp.other.set(0, -config.scythe.handleGap, 0));
+    reachWithArm(leftArm[0], leftArm[1], leftArm[2], tmp.other, weight);
   }
 
   function wieldScythe(inHand) {
     (inHand ? scytheInHand : scytheOnBack).add(scythe);
+    if (inHand) scythe.position.set(0, 0, 0);
+    else scythe.position.copy(scythe.userData.backShift);
     sickle.visible = !inHand;
   }
 
@@ -184,7 +202,7 @@ export async function createHero(scene) {
   function updateHeavy(dt, colliders, enemies) {
     const c = config.heavy;
     const t = heavy.action.time;
-    holdInBothHands();
+    holdScythe(t);
     const target = nearestEnemy(enemies, config.combo.aimAssist);
     if (target && !heavy.landed) turnToward(angleTo(target.position.x, target.position.z), dt, 12);
     if (!heavy.landed && t > c.hit - 0.3) {
