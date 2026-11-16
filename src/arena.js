@@ -24,11 +24,15 @@ export async function createArena(scene) {
   const surf = await loadSurfaces();
 
   // The buildings and wall pieces the owner made in Meshy. Loaded once, then copied.
-  const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_a', 'house_merchant_b'];
+  // The two merchant houses are left out for now: their Meshy meshes came out
+  // broken (large folded triangles sticking out of the front). Put them back in
+  // this list once the owner has regenerated them.
+  const HOUSES = ['house_artisan_a', 'house_artisan_b'];
+  const BROKEN = ['house_merchant_a', 'house_merchant_b'];
   const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
-  await Promise.all([...HOUSES, ...DAMAGED, ...WALLS].map(async (name) => {
+  await Promise.all([...HOUSES, ...DAMAGED, ...WALLS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
     models[name] = await loadModel(name);
   }));
   // Size of a model as it comes in the file (they are all about 1 unit along their longest side).
@@ -147,7 +151,10 @@ export async function createArena(scene) {
     g.rotation.y = turn;
     scene.add(g);
     const size = sizeOf(name);
-    modelCopy(name, len / size.x, houseScale, houseScale, g);
+    // A touch wider than its plot so neighbours overlap and no gap shows between them.
+    // Some copies are mirrored left to right so repeats of a model look less alike.
+    const flip = rand() < 0.5 ? -1 : 1;
+    modelCopy(name, (flip * len * 1.04) / size.x, houseScale, houseScale, g);
     const h = size.y * houseScale;
     const deep = size.z * houseScale;
     const body = add(boxGeometry(len, h, deep), mat.dark, 0, h / 2, -deep / 2, { parent: g, cast: false });
