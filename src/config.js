@@ -36,7 +36,7 @@ export const config = {
     followLag: 12, // higher = camera snaps to the hero faster
   },
   hero: {
-    runSpeed: 5.0,
+    runSpeed: 5.8,
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
     health: 5, // bayonet wounds he can take
@@ -61,7 +61,7 @@ export const config = {
   // sickle cut, it carries him forward, and he cannot roll out of it.
   heavy: {
     clip: 'Double_Blade_Spin',
-    speed: 1.0, // lower = slower, heavier
+    speed: 1.4, // lower = slower, heavier
     start: 0.35, // where the wind-up starts in the animation
     // The three moments a blade comes round (right, left, right) and what each does.
     hits: [{ at: 0.9, damage: 1 }, { at: 1.25, damage: 1 }, { at: 1.55, damage: 2 }],
@@ -73,7 +73,7 @@ export const config = {
   // Dodge: a roll in the direction you are pressing (or forwards).
   dodge: {
     clip: 'Roll_Dodge',
-    speed: 1.7,
+    speed: 2.1,
     start: 0.3,
     end: 1.45,
     distance: 4.0, // metres covered by the roll
@@ -91,7 +91,7 @@ export const config = {
   // cuts are mirror images of the right-hand ones.
   combo: {
     clip: 'Triple_Combo_Attack',
-    speed: 1.35, // playback speed; higher = snappier cuts
+    speed: 1.75, // playback speed; higher = snappier cuts
     // For each cut: which hand, where it starts in the animation, the moment the blade lands, and where it ends.
     cuts: [
       { left: true, start: 0.35, hit: 0.8, end: 1.05 },
@@ -123,11 +123,23 @@ export const config = {
     most: 6, // the most soldiers ever in one wave
     firstDelay: 3, // seconds before the first wave
     rest: 5, // seconds of quiet between waves
-    spacing: 1.1, // seconds between one soldier and the next coming through
+    spacing: 0.8, // seconds between one soldier and the next coming through
     strikers: 2, // how many may be thrusting at the hero at the same moment
     shotGap: 3, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     healBetween: 1, // health the hero gets back when a wave is beaten
+    // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
+    aimWorst: 0.1, // in wave 1: about 6 degrees either side, so most shots miss a moving man
+    aimImprove: 0.018, // how much steadier each later wave is
+    aimBest: 0.02, // the steadiest they ever get
+    // Covering fire from the soldiers still outside: it makes standing in the breach deadly
+    // while a wave is coming in, so the hero cannot simply wait there and cut them down one by one.
+    cover: {
+      reach: 8, // the hero is under fire if he is this close to the breach
+      every: 1.3, // seconds between shots
+      chance: 0.6, // how often a shot hits (never while he is rolling)
+      damage: 1,
+    },
   },
   soldier: {
     health: 6,
@@ -136,11 +148,11 @@ export const config = {
     turnStart: 0.7, // he only turns once the hero is this far off his front (about 40 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
-    walkSpeed: 2.4, // how fast he advances on the hero, in metres per second
+    walkSpeed: 3.2, // how fast he advances on the hero, in metres per second
     backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance
-    windup: 0.6, // seconds he draws back before the lunge: the warning to roll
+    windup: 0.5, // seconds he draws back before the lunge: the warning to roll
     lungeTime: 0.25, // seconds the lunge lasts
     lungeSpeed: 6.5, // how fast he drives forward in the lunge
     reach: 1.9, // how far in front of him the bayonet wounds

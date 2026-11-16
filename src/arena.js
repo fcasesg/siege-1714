@@ -298,6 +298,22 @@ export async function createArena(scene) {
     }
   }
 
+  // The hero stays inside the walls: he may stand in the breach but not go out.
+  // (Soldiers pass freely: this limit is for him alone.)
+  colliders.push({ minX: -8, maxX: 8, minZ: wallZ - 8, maxZ: wallZ - 1.2, heroOnly: true });
+
+  // Beyond the wall: trampled earth, and the besiegers' battery facing the breach.
+  const earth = new THREE.Mesh(
+    new THREE.PlaneGeometry(120, 50),
+    surfaceMaterial(surf.rubble, { color: 0x6d5a44, relief: 1.6, repeat: [30, 12] }),
+  );
+  earth.rotation.x = -Math.PI / 2;
+  earth.position.set(0, 0.015, wallZ - 2.5 - 25);
+  earth.receiveShadow = true;
+  scene.add(earth);
+  for (const x of [-9.5, -5.6, 5.6, 9.5]) placeModel('gabions', x, wallZ - 17, 3.4, { solid: false, turn: (rand() - 0.5) * 0.2 });
+  for (const x of [-7.5, 7.5]) placeModel('cannon', x, wallZ - 19.5, 2.8, { solid: false, turn: Math.PI / 2 }); // muzzles towards the city
+
   // Invisible limits so the hero cannot wander off into the fog beyond the wall.
   colliders.push({ minX: -60, maxX: 60, minZ: wallZ - 16, maxZ: wallZ - 12 });
   colliders.push({ minX: -gap - 12, maxX: -gap - 8, minZ: wallZ - 14, maxZ: wallZ });

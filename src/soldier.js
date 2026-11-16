@@ -15,6 +15,7 @@ const RETREAT = 'Walk_Backward_While_Shooting'; // stepping back with the musket
 // Push a round body back out of any solid box it has walked into.
 function pushOut(position, radius, colliders) {
   for (const box of colliders) {
+    if (box.heroOnly) continue;
     const nx = Math.max(box.minX, Math.min(position.x, box.maxX));
     const nz = Math.max(box.minZ, Math.min(position.z, box.maxZ));
     const ox = position.x - nx;
@@ -26,11 +27,12 @@ function pushOut(position, radius, colliders) {
   }
 }
 
-// How far along a level line (from x, z in direction dx, dz) a box is first met; null if never.
-function rayToBox(x, z, dx, dz, box) {
+// Where a level line (from x, z in direction dx, dz) enters and leaves a box, as
+// distances along the line; null if it never meets it. `grow` widens the box.
+function rayToBox(x, z, dx, dz, box, grow = 0) {
   let near = 0;
   let far = Infinity;
-  for (const [origin, dir, min, max] of [[x, dx, box.minX, box.maxX], [z, dz, box.minZ, box.maxZ]]) {
+  for (const [origin, dir, min, max] of [[x, dx, box.minX - grow, box.maxX + grow], [z, dz, box.minZ - grow, box.maxZ + grow]]) {
     if (Math.abs(dir) < 1e-6) {
       if (origin < min || origin > max) return null;
       continue;
@@ -40,7 +42,7 @@ function rayToBox(x, z, dx, dz, box) {
     near = Math.max(near, Math.min(a, b));
     far = Math.min(far, Math.max(a, b));
   }
-  return near <= far ? near : null;
+  return near <= far ? { near, far } : null;
 }
 
 export async function createSoldier(scene) {
@@ -256,8 +258,12 @@ export async function createSoldier(scene) {
           guard(0.2);
         } else if (soldier.timer <= 0) {
           soldier.loaded = false;
-          const dirX = -Math.sin(soldier.facing);
-          const dirZ = -Math.cos(soldier.facing);
+          // No musket shoots perfectly true: the ball strays a little from his aim,
+          // more in the early waves than the later ones.
+          const stray = soldier.squad ? soldier.squad.aimError() : 0;
+          const line = soldier.facing + (Math.random() * 2 - 1) * stray;
+          const dirX = -Math.sin(line);
+          const dirZ = -Math.cos(line);
           musket.updateWorldMatrix(true, false);
           musket.localToWorld(muzzle.set(0.53, 0.03, 0));
           if (soldier.onFire) soldier.onFire(muzzle, dirX, dirZ);
@@ -278,10 +284,12 @@ export async function createSoldier(scene) {
             }
           }
           for (const box of colliders) {
-            const far = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box);
-            if (far === null || far > reach) continue;
-            // A wall stops any ball. Low cover only saves a man crouched close behind it.
-            const sheltered = target === hero && hero.crouching && reach - far < 3;
+            if (box.heroOnly) continue;
+            const cut = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box, box.low ? 0.35 : 0);
+            if (cut === null || cut.near > reach) continue;
+            // A wall stops any ball. Low cover only saves a man crouched close behind it
+            // (measured from the far side of the cover, however thick it is).
+            const sheltered = target === hero && hero.crouching && reach - cut.far < 2.5;
             if (!box.low || sheltered) target = null;
           }
           if (target === hero) {

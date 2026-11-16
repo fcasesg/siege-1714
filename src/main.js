@@ -63,6 +63,7 @@ hero.onHurt = (fromX, fromZ) => {
 // Wave announcements, top of the screen.
 const waveEl = document.getElementById('wave');
 let waveShown = 0;
+waves.onCoverFire = (x, y, z, dirX, dirZ) => gunfire.fire(x, y, z, dirX, dirZ);
 waves.onWave = (n) => {
   waveEl.textContent = `Wave ${n}`;
   waveShown = 3;

@@ -17,7 +17,9 @@ export async function createWaves(scene, breach) {
     soldiers, // so that a soldier's shot can find the others in its path
     mayStrike: () => soldiers.filter(striking).length < c.strikers,
     mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
+    aimError: () => Math.max(c.aimBest, c.aimWorst - (waves.number - 1) * c.aimImprove),
   };
+  let coverIn = c.cover.every;
   for (const s of soldiers) s.squad = squad;
 
   const toSoldier = new THREE.Vector3();
@@ -31,6 +33,7 @@ export async function createWaves(scene, breach) {
     cleared: false, // whether the current wave has been beaten
     onWave: null, // set by the game: called with the wave number when one begins
     onCleared: null, // set by the game: called when the last soldier of a wave falls
+    onCoverFire: null, // set by the game: called with (x, y, z, dirX, dirZ) for each covering shot
     left: () => soldiers.filter((s) => s.active && s.alive).length + waves.queue,
     restart() {
       for (const s of soldiers) s.remove();
@@ -72,6 +75,24 @@ export async function createWaves(scene, breach) {
         waves.pause = c.rest;
         if (waves.onCleared) waves.onCleared(waves.number);
       }
+
+      // While men are still coming in, their comrades outside shoot at anyone standing near the breach.
+      const coming = waves.queue > 0 || soldiers.some((s) => s.active && s.alive && s.goal);
+      const hx = hero.position.x - breach.x;
+      const hz = hero.position.z - breach.z;
+      if (coming && hero.alive && Math.hypot(hx, hz) < c.cover.reach) {
+        coverIn -= dt;
+        if (coverIn <= 0) {
+          coverIn = c.cover.every * (0.7 + Math.random() * 0.6);
+          const fromX = breach.x + (Math.random() - 0.5) * 3;
+          const fromZ = breach.z - 5;
+          const dx = hero.position.x - fromX;
+          const dz = hero.position.z - fromZ;
+          const d = Math.hypot(dx, dz) || 1;
+          if (waves.onCoverFire) waves.onCoverFire(fromX, 1.4, fromZ, dx / d, dz / d);
+          if (Math.random() < c.cover.chance) hero.takeHit(c.cover.damage, fromX, fromZ);
+        }
+      } else coverIn = Math.min(coverIn, c.cover.every * 0.5);
 
       // Who can the player see? (Roughly: is the soldier in front of the camera.)
       camera.getWorldDirection(forward);
