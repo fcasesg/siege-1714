@@ -12,7 +12,8 @@ export const config = {
   arena: {
     width: 26, // open ground between the two rows of houses
     depth: 40, // from the city wall back to the barricade
-    breachWidth: 20, // the gap blown in the wall
+    breachWidth: 9, // from standing wall to standing wall across the breach
+    breachPath: 3.6, // the clear ground left between the two heaps of fallen stone: the way in
     wallHeight: 10,
     wallThickness: 3.5,
     houseHeight: 13, // how tall the house models stand, in metres

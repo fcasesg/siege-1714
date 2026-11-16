@@ -59,7 +59,7 @@ export async function createArena(scene) {
   // Stand a model on the ground at (x, z), centred on that spot. `size` is how
   // many metres its longest side should be. `mirror` flips it left to right.
   // Solid ones stop the hero (a box round the whole model) and the camera.
-  function placeModel(name, x, z, size, { turn = 0, mirror = false, solid = true } = {}) {
+  function placeModel(name, x, z, size, { turn = 0, mirror = false, solid = true, squeeze = 1 } = {}) {
     const box = models[name].userData.box;
     const dims = sizeOf(name);
     const k = size / Math.max(dims.x, dims.y, dims.z);
@@ -68,8 +68,9 @@ export async function createArena(scene) {
     holder.rotation.y = turn;
     scene.add(holder);
     const copy = models[name].clone();
-    copy.scale.set(mirror ? -k : k, k, k);
-    copy.position.set((-(box.max.x + box.min.x) / 2) * (mirror ? -k : k), -box.min.y * k, (-(box.max.z + box.min.z) / 2) * k);
+    const kx = (mirror ? -k : k) * squeeze; // squeeze < 1 makes it narrower without making it lower
+    copy.scale.set(kx, k, k);
+    copy.position.set((-(box.max.x + box.min.x) / 2) * kx, -box.min.y * k, (-(box.max.z + box.min.z) / 2) * k);
     holder.add(copy);
     holder.updateWorldMatrix(true, true);
     copy.traverse((o) => {
@@ -252,21 +253,25 @@ export async function createArena(scene) {
   // bastions. The bombardment brought down the wall and the tower of Sant Joan.
   // What is left of the tower of Sant Joan stands at the west edge of the gap,
   // its collapsed side towards the breach; the same ruin, smaller and turned the
-  // other way, closes the east edge. Slopes of fallen stone lie either side of
-  // the way through.
+  // other way, closes the east edge.
   const ruin = sizeOf('tower_sant_joan_ruin');
-  for (const [side, size] of [[-1, 17], [1, 13]]) {
-    const cx = side * (gap + size * 0.28);
-    placeModel('tower_sant_joan_ruin', cx, wallZ, size, { mirror: side < 0, solid: false });
-    // Only the standing half blocks the way; the fallen stone at its foot can be walked over.
+  const wayThrough = a.breachPath / 2; // half the width of the clear ground between the fallen stone
+  const squeeze = 0.55; // the ruins are narrowed so the two stumps stand close together
+  for (const [side, size] of [[-1, 11], [1, 9.5]]) {
+    // The standing half begins where the wall ends; the fallen half reaches in towards the middle.
+    const wide = size * squeeze;
+    const cx = side * (wayThrough + wide / 2);
+    placeModel('tower_sant_joan_ruin', cx, wallZ, size, { mirror: side < 0, solid: false, squeeze });
     const deep = (ruin.z / ruin.x) * size;
+    // Both halves block the way: the breach is the narrow gap left between the two heaps.
     colliders.push({
-      minX: Math.min(cx, cx + (side * size) / 2), maxX: Math.max(cx, cx + (side * size) / 2),
+      minX: Math.min(side * wayThrough, side * (wayThrough + wide)), maxX: Math.max(side * wayThrough, side * (wayThrough + wide)),
       minZ: wallZ - deep / 2, maxZ: wallZ + deep / 2,
     });
   }
+  // More fallen stone outside the wall, where the attackers climb up to the gap.
   for (const side of [-1, 1]) {
-    placeModel('rubble_slope', side * 6.2, wallZ + 2.5, 10, { mirror: side > 0, solid: false });
+    placeModel('rubble_slope', side * 7.5, wallZ - 8, 10, { mirror: side > 0, solid: false });
   }
 
   // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
@@ -308,8 +313,8 @@ export async function createArena(scene) {
 
   // --- Fires ---------------------------------------------------------------
   const fires = [
-    createFire(scene, new THREE.Vector3(gap - 4, 0, wallZ + 6), 1.3, true, mat.wood, rand),
-    createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, mat.wood, rand),
+    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 7), 1.3, true, rand),
+    createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, rand),
   ];
 
   return {
@@ -353,35 +358,77 @@ function addSky(scene) {
 }
 
 // A burning pile of timber: flames, rising embers and a flickering warm light.
-function createFire(scene, position, size, castShadow, woodMat, rand) {
+// A fire: charred logs on a bed of embers, with flames and smoke made of many
+// small soft puffs that rise, shrink and fade, plus the flickering light it casts.
+const puffVertex = `
+  uniform float uScale;
+  attribute float aSize;
+  attribute vec4 aColor;
+  varying vec4 vColor;
+  void main() {
+    vColor = aColor;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    gl_PointSize = aSize * uScale / -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }`;
+const puffFragment = `
+  varying vec4 vColor;
+  void main() {
+    float d = length(gl_PointCoord - 0.5) * 2.0;
+    float soft = smoothstep(1.0, 0.0, d);
+    gl_FragColor = vec4(vColor.rgb, vColor.a * soft * soft);
+  }`;
+
+function createPuffs(count, blending) {
+  const geometry = new THREE.BufferGeometry();
+  const position = new Float32Array(count * 3);
+  const color = new Float32Array(count * 4);
+  const size = new Float32Array(count);
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('aColor', new THREE.BufferAttribute(color, 4));
+  geometry.setAttribute('aSize', new THREE.BufferAttribute(size, 1));
+  const material = new THREE.ShaderMaterial({
+    vertexShader: puffVertex, fragmentShader: puffFragment, uniforms: { uScale: { value: 800 } },
+    transparent: true, depthWrite: false, blending,
+  });
+  const points = new THREE.Points(geometry, material);
+  points.frustumCulled = false;
+  return { points, position, color, size, geometry, material };
+}
+
+function createFire(scene, position, size, castShadow, rand) {
   const c = config.fire;
   const group = new THREE.Group();
   group.position.copy(position);
   scene.add(group);
 
+  // Charred logs, glowing faintly, lying across each other.
+  const charred = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 1, emissive: 0x5a1a04, emissiveIntensity: 0.12 });
   for (let i = 0; i < 6; i++) {
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(2.4 * size, 0.2, 0.2), woodMat);
-    beam.position.set((rand() - 0.5) * 0.6, 0.15 + i * 0.09, (rand() - 0.5) * 0.6);
-    beam.rotation.set((rand() - 0.5) * 0.4, rand() * Math.PI, (rand() - 0.5) * 0.3);
-    beam.castShadow = true;
-    group.add(beam);
+    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1.15 * size, 7), charred);
+    log.position.set((rand() - 0.5) * 0.4 * size, 0.1 + i * 0.05, (rand() - 0.5) * 0.4 * size);
+    log.rotation.set(Math.PI / 2 + (rand() - 0.5) * 0.35, 0, rand() * Math.PI);
+    log.castShadow = true;
+    group.add(log);
   }
+  // The bed of embers under them.
+  const bed = new THREE.Mesh(
+    new THREE.CircleGeometry(0.55 * size, 16),
+    new THREE.MeshBasicMaterial({ color: 0xff5a10, transparent: true, opacity: 0.55, fog: false, depthWrite: false }),
+  );
+  bed.rotation.x = -Math.PI / 2;
+  bed.position.y = 0.04;
+  group.add(bed);
 
-  const flames = [];
-  const colors = [0xff5a14, 0xff8a22, 0xffc452];
-  for (let i = 0; i < 5; i++) {
-    const flame = new THREE.Mesh(
-      new THREE.ConeGeometry(0.34 * size * (1 - i * 0.12), 1.5 * size * (1 - i * 0.1), 7, 1, true),
-      new THREE.MeshBasicMaterial({
-        color: colors[i % 3], transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending,
-        depthWrite: false, fog: false, side: THREE.DoubleSide,
-      }),
-    );
-    flame.position.set((rand() - 0.5) * 0.7 * size, 0.8 * size, (rand() - 0.5) * 0.7 * size);
-    flame.userData = { phase: rand() * 10, baseY: flame.position.y };
-    group.add(flame);
-    flames.push(flame);
-  }
+  const flames = createPuffs(70, THREE.AdditiveBlending);
+  const smoke = createPuffs(26, THREE.NormalBlending);
+  smoke.points.renderOrder = 3;
+  flames.points.renderOrder = 4;
+  group.add(smoke.points, flames.points);
+  const flame = [];
+  for (let i = 0; i < 70; i++) flame.push({ life: rand(), span: 0.55 + rand() * 0.5, x: 0, z: 0, rise: 0, seed: rand() * 10 });
+  const puff = [];
+  for (let i = 0; i < 26; i++) puff.push({ life: rand(), span: 2.6 + rand() * 1.6, x: 0, z: 0, seed: rand() * 10 });
 
   const light = new THREE.PointLight(c.color, c.intensity * size, c.reach, 1.6);
   light.position.set(0, 1.3 * size, 0);
@@ -395,14 +442,14 @@ function createFire(scene, position, size, castShadow, woodMat, rand) {
   group.add(light);
 
   // Embers: small bright points that rise, drift and restart.
-  const count = 50;
+  const count = 40;
   const positions = new Float32Array(count * 3);
   const ember = [];
   for (let i = 0; i < count; i++) ember.push({ life: rand() * 3, speed: 0.8 + rand() * 1.4, dx: rand() - 0.5, dz: rand() - 0.5 });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const points = new THREE.Points(geo, new THREE.PointsMaterial({
-    color: 0xffa040, size: 0.07, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending,
+    color: 0xffa040, size: 0.05, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending,
     depthWrite: false, fog: false,
   }));
   points.frustumCulled = false;
@@ -412,12 +459,59 @@ function createFire(scene, position, size, castShadow, woodMat, rand) {
     update(dt, time) {
       const flicker = 0.8 + 0.12 * Math.sin(time * 11 + position.x) + 0.08 * Math.sin(time * 23.7 + position.z);
       light.intensity = c.intensity * size * flicker;
-      for (const flame of flames) {
-        const p = flame.userData.phase;
-        flame.scale.set(1 + 0.2 * Math.sin(time * 9 + p), 1 + 0.3 * Math.sin(time * 13 + p * 2), 1 + 0.2 * Math.cos(time * 8 + p));
-        flame.position.y = flame.userData.baseY + 0.08 * Math.sin(time * 15 + p);
-        flame.rotation.y += dt * 2;
+      bed.material.opacity = 0.4 + 0.2 * flicker;
+      const scale = window.innerHeight * 0.96 * Math.min(window.devicePixelRatio, config.render.maxPixelRatio);
+      flames.material.uniforms.uScale.value = scale;
+      smoke.material.uniforms.uScale.value = scale;
+
+      // Flames: born low and wide, they rise, draw together, shrink and cool from yellow to red.
+      for (let i = 0; i < flame.length; i++) {
+        const f = flame[i];
+        f.life += dt / f.span;
+        if (f.life >= 1) {
+          f.life = 0;
+          const r = Math.sqrt(Math.random()) * 0.38 * size;
+          const angle = Math.random() * Math.PI * 2;
+          f.x = Math.cos(angle) * r;
+          f.z = Math.sin(angle) * r;
+          f.rise = (1.5 + Math.random() * 1.3) * size;
+        }
+        const k = f.life;
+        const draw = 1 - 0.75 * k; // drawn in towards the middle as it rises
+        flames.position[i * 3] = f.x * draw + Math.sin(time * 6 + f.seed) * 0.05 * k;
+        flames.position[i * 3 + 1] = 0.12 + f.rise * k * f.span;
+        flames.position[i * 3 + 2] = f.z * draw + Math.cos(time * 5 + f.seed) * 0.05 * k;
+        flames.size[i] = size * (0.3 + 0.55 * Math.sin(Math.PI * Math.min(1, k * 1.6) * 0.5)) * (1 - 0.7 * k);
+        flames.color[i * 4] = 1;
+        flames.color[i * 4 + 1] = 0.78 - 0.62 * k;
+        flames.color[i * 4 + 2] = 0.32 * (1 - k) * (1 - k);
+        flames.color[i * 4 + 3] = 0.42 * Math.sin(Math.PI * k);
       }
+      // Smoke: dark puffs that leave the top of the flames, swell and drift downwind.
+      for (let i = 0; i < puff.length; i++) {
+        const p = puff[i];
+        p.life += dt / p.span;
+        if (p.life >= 1) {
+          p.life = 0;
+          p.x = (Math.random() - 0.5) * 0.3 * size;
+          p.z = (Math.random() - 0.5) * 0.3 * size;
+        }
+        const k = p.life;
+        smoke.position[i * 3] = p.x + k * 1.1 + Math.sin(time * 0.9 + p.seed) * 0.25 * k;
+        smoke.position[i * 3 + 1] = 1.1 * size + k * 4.2;
+        smoke.position[i * 3 + 2] = p.z + Math.cos(time * 0.7 + p.seed) * 0.25 * k;
+        smoke.size[i] = size * (0.7 + 1.9 * k);
+        smoke.color[i * 4] = 0.07;
+        smoke.color[i * 4 + 1] = 0.065;
+        smoke.color[i * 4 + 2] = 0.065;
+        smoke.color[i * 4 + 3] = 0.3 * Math.min(1, k * 5) * (1 - k);
+      }
+      for (const set of [flames, smoke]) {
+        set.geometry.attributes.position.needsUpdate = true;
+        set.geometry.attributes.aColor.needsUpdate = true;
+        set.geometry.attributes.aSize.needsUpdate = true;
+      }
+
       for (let i = 0; i < count; i++) {
         const e = ember[i];
         e.life += dt;
