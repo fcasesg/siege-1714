@@ -9,6 +9,7 @@ export function createFollowCamera() {
   const dir = new THREE.Vector3();
   const ray = new THREE.Raycaster();
   let distance = c.distance;
+  let jolt = 0; // camera shake still to play out, in metres
   const rig = {
     camera,
     yaw: 0, // left/right turn
@@ -38,6 +39,17 @@ export function createFollowCamera() {
       camera.position.copy(focus).addScaledVector(dir, distance);
       camera.position.y = Math.max(0.3, camera.position.y);
       camera.lookAt(focus);
+
+      // Shake: nudge the camera a random small amount that dies away fast.
+      if (jolt > 0.001) {
+        camera.position.x += (Math.random() - 0.5) * 2 * jolt;
+        camera.position.y += (Math.random() - 0.5) * 2 * jolt;
+        camera.position.z += (Math.random() - 0.5) * 2 * jolt;
+        jolt *= Math.exp(-14 * dt);
+      }
+    },
+    shake(amount) {
+      jolt = Math.max(jolt, amount);
     },
     snapTo(heroPosition) {
       focus.set(heroPosition.x, heroPosition.y + c.height, heroPosition.z);

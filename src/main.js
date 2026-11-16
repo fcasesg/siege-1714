@@ -5,6 +5,8 @@ import { createFollowCamera } from './camera.js';
 import { createHero } from './hero.js';
 import { createArena } from './arena.js';
 import { createSoldier } from './soldier.js';
+import { createBlood } from './effects.js';
+import { createPanel } from './panel.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -23,6 +25,20 @@ const enemies = [await createSoldier(scene, arena.heroStart.clone().add(new THRE
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
+const blood = createBlood(scene);
+createPanel(config);
+
+// What happens the instant a cut lands: freeze, shake, blood.
+let hitStop = 0;
+hero.onHit = (soldier, finisher) => {
+  const f = config.feel;
+  hitStop = finisher ? f.finisherHitStop : f.hitStop;
+  rig.shake(finisher ? f.finisherShake : f.shake);
+  const dx = soldier.position.x - hero.position.x;
+  const dz = soldier.position.z - hero.position.z;
+  const d = Math.hypot(dx, dz) || 1;
+  blood.burst(soldier.position.x, 1.15, soldier.position.z, dx / d, dz / d, finisher ? f.blood * 2 : f.blood);
+};
 
 window.addEventListener('resize', () => {
   rig.camera.aspect = window.innerWidth / window.innerHeight;
@@ -41,8 +57,12 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
   elapsed += dt;
-  hero.update(dt, input, rig.yaw, arena.colliders, enemies);
-  for (const e of enemies) e.update(dt, hero.position);
+  // During a hit freeze the fighters almost stop; the camera and the world carry on.
+  const fightDt = hitStop > 0 ? dt * 0.04 : dt;
+  hitStop -= dt;
+  hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
+  for (const e of enemies) e.update(fightDt, hero.position);
+  blood.update(dt);
   rig.update(dt, input, hero.position, arena.occluders);
   arena.update(dt, elapsed);
   input.endFrame();
@@ -60,4 +80,4 @@ function frame() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood };

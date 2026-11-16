@@ -12,10 +12,13 @@ export async function createSoldier(scene, position) {
 
   const character = await loadCharacter('/assets/models/segador.glb');
   character.model.rotation.y = Math.PI;
+  const materials = [];
   character.model.traverse((o) => {
     if (!o.isMesh) return;
     o.material = o.material.clone();
     o.material.color.setRGB(1.7, 1.65, 1.5); // washed-out, towards the off-white Bourbon coat
+    o.material.emissiveMap = null;
+    materials.push(o.material);
   });
   group.add(character.model);
   addTricorn(character);
@@ -32,15 +35,17 @@ export async function createSoldier(scene, position) {
     alive: true,
     deadFor: 0,
     reacting: 0, // time left in the flinch animation
+    flash: 0, // time left glowing pale after a hit
+    shove: new THREE.Vector3(), // distance still to slide back after a hit
     // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
-    hit(damage, fromX, fromZ) {
+    hit(damage, fromX, fromZ, push = config.combo.knockback) {
       if (!soldier.alive) return;
       soldier.health -= damage;
       const dx = soldier.position.x - fromX;
       const dz = soldier.position.z - fromZ;
       const d = Math.hypot(dx, dz) || 1;
-      soldier.position.x += (dx / d) * config.combo.knockback;
-      soldier.position.z += (dz / d) * config.combo.knockback;
+      soldier.shove.set((dx / d) * push, 0, (dz / d) * push);
+      soldier.flash = config.feel.flash;
       if (soldier.health <= 0) {
         soldier.alive = false;
         soldier.deadFor = 0;
@@ -56,12 +61,22 @@ export async function createSoldier(scene, position) {
     },
     step(dt, heroPosition) {
       character.update(dt);
+      // Slide back quickly instead of jumping, so the shove reads as a push.
+      const k = 1 - Math.exp(-18 * dt);
+      soldier.position.x += soldier.shove.x * k;
+      soldier.position.z += soldier.shove.z * k;
+      soldier.shove.multiplyScalar(1 - k);
+      // Pale glow that fades out.
+      soldier.flash = Math.max(0, soldier.flash - dt);
+      const glow = config.feel.flash > 0 ? (soldier.flash / config.feel.flash) * 0.28 : 0;
+      for (const m of materials) m.emissive.setScalar(glow);
       if (!soldier.alive) {
         soldier.deadFor += dt;
         if (soldier.deadFor > config.soldier.respawnDelay) {
           soldier.alive = true;
           soldier.health = config.soldier.health;
           soldier.position.copy(home);
+          soldier.shove.set(0, 0, 0);
           character.play('Combat_Stance', { fade: 0 });
         }
         return;

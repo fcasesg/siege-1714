@@ -21,7 +21,7 @@ Pictures to regenerate before the 3D step (pose will confuse rigging): `miquelet
 
 All 25 concept pictures are in `assets-src/concepts/`; originals of the 3D files go in `assets-src/models/` (neither folder is in git, do not delete). Files the game uses are copied to `public/assets/models/`.
 
-Claude's next jobs: step 6, the feel pack (brief freeze on hit, camera shake, hit flash, sparks or blood, tuning panel with lil-gui); then step 7, dodge (Roll_Dodge) and the scythe sweep (candidates: Axe_Spin_Attack, swing peaks at 0.9 s; Charged_Slash, peaks at 1.2 s). Swap in the real sickle, scythe and infantryman when they arrive; replace code-built buildings with generated pieces.
+Claude's next jobs: step 7, dodge (Roll_Dodge) and the scythe sweep (candidates: Axe_Spin_Attack, swing peaks at 0.9 s; Charged_Slash, peaks at 1.2 s). Swap in the real sickle, scythe and infantryman when they arrive; replace code-built buildings with generated pieces.
 
 ## Decided (2026-11-15)
 - Setting: 1714 siege of Barcelona. Historically realistic in setting, uniforms, weapons and place.
@@ -67,7 +67,7 @@ Build steps (tick as done)
   - Sources (copies in assets-src/reference/, not in git): Wikimedia Commons category "Scale model of Barcelona (Born Centre Cultural)" (museum model of the city in 1700; photo 08 is the Santa Clara church and convent, 07 Santa Maria del Mar); "Setge de Barcelona per les tropes de Felip V, 1714.jpg" (engraving from the attackers' side: bastion, square tower, skyline); "Plan siege barcelone 1714.jpg" (city plan).
   - Fact to remember: the whole Ribera quarter behind the breach, including the convent, was demolished after 1714 for the Ciutadella. It cannot be photographed; Google Maps shows the modern city and its images cannot be used in the game anyway. The main breach (Bretxa Reial) was over 100 m long.
 - [x] 5. Sickle combo on one standing soldier (stand-in sickle and soldier; owner has not played it yet)
-- [ ] 6. Feel pack + tuning panel
+- [x] 6. Feel pack + tuning panel: freeze on hit, camera shake, pale flash, blood droplets, bigger shove and freeze on the third cut; "Tuning" panel top right (press Esc to free the mouse first). Slider values reset on reload; keepers get copied into `src/config.js`. Owner has not played it yet.
 - [ ] 7. Dodge and scythe sweep
 - [ ] 8. One bayonet soldier, hero health, death, restart
 - [ ] 9. Waves (2–3 attack at once; soldiers out of view attack less)

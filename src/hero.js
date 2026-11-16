@@ -98,8 +98,10 @@ export async function createHero(scene) {
       const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
       if (d > c.range + e.radius) continue;
       if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
-      e.hit(c.damage, hero.position.x, hero.position.z);
+      const finisher = attack.step === c.cuts.length - 1;
+      e.hit(c.damage, hero.position.x, hero.position.z, finisher ? config.feel.finisherKnockback : c.knockback);
       hero.hits++;
+      if (hero.onHit) hero.onHit(e, finisher);
     }
   }
 
@@ -138,6 +140,7 @@ export async function createHero(scene) {
     position: group.position,
     facing: 0, // which way he faces, as an angle
     hits: 0, // cuts that have landed (handy for testing)
+    onHit: null, // set by the game: called with (soldier, isFinisher) each time a cut lands
     attacking: () => attack !== null,
     update(dt, input, cameraYaw, colliders = [], enemies = []) {
       hero.step(dt, input, cameraYaw, colliders, enemies);
