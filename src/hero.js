@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadSickle, loadScythe, attachToHand } from './weapons.js';
-import { reachWithArm } from './ik.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -15,60 +14,12 @@ export async function createHero(scene) {
   character.play('Idle_4');
   const sickle = await loadSickle();
   const sickleHolder = attachToHand(character, sickle);
-  // The scythe hangs across his back until the heavy attack, when it moves to his hand.
+  // The scythe hangs across his back. He does not fight with it (for now): it is his emblem.
   const scythe = await loadScythe();
-  const scytheOnBack = attachToHand(character, scythe, config.scythe.back, 'Spine2');
-  scythe.position.copy(scythe.userData.backShift);
-  const scytheInHand = attachToHand(character, null, config.scythe);
-  // In the heavy sweep he holds the scythe by its two handle bars. The shaft is
-  // kept level, pointing straight out from his body, with the blade lying flat and
-  // leading the swing; his left arm is bent so that hand reaches the other handle.
-  const handBone = character.bone('RightHand');
-  const leftArm = [character.bone('LeftArm'), character.bone('LeftForeArm'), character.bone('LeftHand')];
-  const rightShoulder = character.bone('RightArm');
-  const gripRotation = new THREE.Quaternion().setFromEuler(new THREE.Euler(...config.scythe.rotation));
-  const lastHand = new THREE.Vector3();
-  let sweepSide = 1; // which way round the swing is going
-  const tmp = {
-    hand: new THREE.Vector3(), out: new THREE.Vector3(), lead: new THREE.Vector3(), flat: new THREE.Vector3(),
-    basis: new THREE.Matrix4(), level: new THREE.Quaternion(), handQ: new THREE.Quaternion(), other: new THREE.Vector3(),
-  };
-  const smooth = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
-  function holdScythe(t) {
-    const c = config.heavy;
-    const weight = smooth((t - (c.hit - 0.6)) / 0.25) * (1 - smooth((t - (c.hit + 0.4)) / 0.3));
-    group.updateWorldMatrix(true, true);
-    handBone.getWorldPosition(tmp.hand);
-    // The shaft runs from just outside his left side through his right hand, so it
-    // passes beside his body instead of through it.
-    leftArm[0].getWorldPosition(tmp.other);
-    rightShoulder.getWorldPosition(tmp.flat);
-    tmp.other.addScaledVector(tmp.flat.sub(tmp.other), -0.6);
-    tmp.out.set(tmp.hand.x - tmp.other.x, 0, tmp.hand.z - tmp.other.z);
-    if (tmp.out.lengthSq() < 0.01) tmp.out.set(-Math.sin(hero.facing), 0, -Math.cos(hero.facing));
-    tmp.out.normalize();
-    tmp.lead.set(-tmp.out.z, 0, tmp.out.x); // level, at right angles to the shaft
-    const going = (tmp.hand.x - lastHand.x) * tmp.lead.x + (tmp.hand.z - lastHand.z) * tmp.lead.z;
-    if (Math.abs(going) > 0.004) sweepSide = Math.sign(going);
-    lastHand.copy(tmp.hand);
-    tmp.lead.multiplyScalar(sweepSide);
-    tmp.flat.crossVectors(tmp.lead, tmp.out);
-    tmp.level.setFromRotationMatrix(tmp.basis.makeBasis(tmp.lead, tmp.out, tmp.flat));
-    handBone.getWorldQuaternion(tmp.handQ);
-    tmp.level.premultiply(tmp.handQ.invert());
-    scytheInHand.quaternion.copy(gripRotation).slerp(tmp.level, weight * c.level);
-    // Left hand onto the second handle bar, further back along the shaft.
-    scytheInHand.updateWorldMatrix(false, true);
-    scythe.localToWorld(tmp.other.set(0, -config.scythe.handleGap, 0));
-    reachWithArm(leftArm[0], leftArm[1], leftArm[2], tmp.other, weight);
-  }
-
-  function wieldScythe(inHand) {
-    (inHand ? scytheInHand : scytheOnBack).add(scythe);
-    if (inHand) scythe.position.set(0, 0, 0);
-    else scythe.position.copy(scythe.userData.backShift);
-    sickle.visible = !inHand;
-  }
+  attachToHand(character, scythe, config.scythe.back, 'Spine2');
+  // A second sickle in his left hand.
+  const leftSickle = await loadSickle();
+  attachToHand(character, leftSickle, config.leftSickle, 'LeftHand');
 
   const contactShadow = addContactShadow(scene, character);
 
@@ -193,7 +144,6 @@ export async function createHero(scene) {
   function startHeavy() {
     const c = config.heavy;
     attack = null;
-    wieldScythe(true);
     const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed });
     action.time = c.start;
     heavy = { action, landed: false };
@@ -202,7 +152,6 @@ export async function createHero(scene) {
   function updateHeavy(dt, colliders, enemies) {
     const c = config.heavy;
     const t = heavy.action.time;
-    holdScythe(t);
     const target = nearestEnemy(enemies, config.combo.aimAssist);
     if (target && !heavy.landed) turnToward(angleTo(target.position.x, target.position.z), dt, 12);
     if (!heavy.landed && t > c.hit - 0.3) {
@@ -230,7 +179,6 @@ export async function createHero(scene) {
 
   function endHeavy() {
     heavy = null;
-    wieldScythe(false);
   }
 
   function startDodge(input, cameraYaw) {
@@ -279,6 +227,7 @@ export async function createHero(scene) {
     onHit: null, // set by the game: called with (soldier, isFinisher) each time a cut lands
     invulnerable: false, // true while rolling: blows pass through him
     scythe,
+    leftSickle,
     attacking: () => attack !== null || heavy !== null,
     dodging: () => dodge !== null,
     update(dt, input, cameraYaw, colliders = [], enemies = []) {

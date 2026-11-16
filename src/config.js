@@ -49,26 +49,27 @@ export const config = {
   // The scythe: carried on his back, taken in hand for the heavy attack.
   scythe: {
     length: 1.6, // butt to blade tip, in metres
-    gripAt: [0.151, 0.075], // the handle bar nearer the blade: his right hand holds this one
-    handleGap: 0.52, // distance back along the shaft to the other handle bar, for his left hand
-    offset: [0, 0.1, -0.04], // seats the handle across the palm, clear of the wrist
-    rotation: [0.692, 0.068, -0.5], // how it sits in the hand outside the level part of the swing
-    back: { offset: [0.25, -0.18, -0.12], rotation: [0, 0, 0.9], gripAt: [-0.156, 0.04] }, // how it lies across his back
+    gripAt: [-0.156, 0.04], // the point on the shaft that rests on his back
+    back: { offset: [0.25, -0.18, -0.12], rotation: [0, 0, 0.9] }, // how it lies across his back (owner approved)
   },
-  // Heavy attack: a slow, level sweep of the scythe held in both hands. It hits
-  // everyone around him hard, but he has to wind up first and cannot roll out of it.
+  // The second sickle, in his left hand.
+  leftSickle: {
+    offset: [0, 0.08, -0.03],
+    rotation: [0, -0.8, -Math.PI / 2],
+  },
+  // Power move: he spins with both sickles out and cuts everyone around him.
+  // Slower to start than a sickle cut, and he cannot roll out of it.
   heavy: {
     clip: 'Axe_Spin_Attack',
-    speed: 0.9, // lower = slower, heavier
-    start: 0.1, // where the wind-up starts in the animation
-    hit: 0.95, // the moment the blade comes round
+    speed: 1.0, // lower = slower, heavier
+    start: 0.2, // where the wind-up starts in the animation
+    hit: 0.95, // the moment the blades come round
     end: 1.7,
-    range: 2.4, // longer reach than the sickle
-    arc: 2.6, // half-width of the sweep in radians: nearly all the way round
-    damage: 4, // one sickle cut does 1
-    knockback: 1.4,
+    range: 2.0, // a little more than a sickle cut, because he steps into the spin
+    arc: 3.15, // half-width in radians: all the way round
+    damage: 3, // one sickle cut does 1
+    knockback: 1.2,
     lunge: 1.2,
-    level: 1, // 1 = shaft and blade held dead level through the sweep; 0 = follow the wrist
   },
   // Dodge: a roll in the direction you are pressing (or forwards).
   dodge: {
