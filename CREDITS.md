@@ -45,3 +45,8 @@ Made by the project owner the same way (concept picture, then Meshy image-to-3D,
 | Damaged houses | house_damaged_a.glb, house_damaged_b.glb | The two houses nearest the wall on each side |
 | City wall | wall_intact_a.glb, wall_intact_b.glb | The wall either side of the breach |
 | Broken wall end | wall_broken_end.glb | Not placed yet |
+| Ruined tower of Sant Joan | tower_sant_joan_ruin.glb | Both edges of the breach (east one smaller) |
+| Rubble slope | rubble_slope.glb | Either side of the way through the breach |
+| Barricade | barricade.glb | Across the street at the back of the square |
+| Gabions | gabions.glb | Defenders' gun position facing the breach |
+| Cannon | cannon.glb | Behind the gabions |

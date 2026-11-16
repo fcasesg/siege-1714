@@ -32,7 +32,8 @@ export async function createArena(scene) {
   const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
-  await Promise.all([...HOUSES, ...DAMAGED, ...WALLS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
+  const PROPS = ['tower_sant_joan_ruin', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
+  await Promise.all([...HOUSES, ...DAMAGED, ...WALLS, ...PROPS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
     models[name] = await loadModel(name);
   }));
   // Size of a model as it comes in the file (they are all about 1 unit along their longest side).
@@ -46,6 +47,31 @@ export async function createArena(scene) {
     copy.position.set((-(box.max.x + box.min.x) / 2) * sx, -box.min.y * sy, -box.max.z * sz);
     parent.add(copy);
     return copy;
+  }
+  // Stand a model on the ground at (x, z), centred on that spot. `size` is how
+  // many metres its longest side should be. `mirror` flips it left to right.
+  // Solid ones stop the hero (a box round the whole model) and the camera.
+  function placeModel(name, x, z, size, { turn = 0, mirror = false, solid = true } = {}) {
+    const box = models[name].userData.box;
+    const dims = sizeOf(name);
+    const k = size / Math.max(dims.x, dims.y, dims.z);
+    const holder = new THREE.Group();
+    holder.position.set(x, 0, z);
+    holder.rotation.y = turn;
+    scene.add(holder);
+    const copy = models[name].clone();
+    copy.scale.set(mirror ? -k : k, k, k);
+    copy.position.set((-(box.max.x + box.min.x) / 2) * (mirror ? -k : k), -box.min.y * k, (-(box.max.z + box.min.z) / 2) * k);
+    holder.add(copy);
+    holder.updateWorldMatrix(true, true);
+    copy.traverse((o) => {
+      if (o.isMesh) occluders.push(o);
+    });
+    if (solid) {
+      const b = new THREE.Box3().setFromObject(holder);
+      colliders.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z });
+    }
+    return holder;
   }
   const mat = {
     wall: surfaceMaterial(surf.wall, { color: 0xd8ccb4, relief: 1.4 }),
@@ -103,15 +129,6 @@ export async function createArena(scene) {
       scene.add(holder);
       modelCopy(name, k, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
     }
-    // Broken, stepped edge where the wall was blown away.
-    for (let i = 0; i < 6; i++) {
-      const h = a.wallHeight * (0.9 - i * 0.15) * (0.85 + rand() * 0.3);
-      const bw = 1.0 + rand() * 0.7;
-      const piece = add(boxGeometry(bw, h, a.wallThickness * (0.6 + rand() * 0.5)), mat.wall,
-        side * (gap - 0.4 - i * 0.8), h / 2, wallZ + (rand() - 0.5) * 0.8);
-      piece.rotation.set((rand() - 0.5) * 0.08, (rand() - 0.5) * 0.35, (rand() - 0.5) * 0.1);
-      makeSolid(piece, i < 2);
-    }
   }
 
   // Rubble spilling out of the breach into the square.
@@ -129,17 +146,6 @@ export async function createArena(scene) {
       colliders.push({ minX: x - size * 0.7, maxX: x + size * 0.7, minZ: z - size * 0.7, maxZ: z + size * 0.7 });
     }
   }
-  // Fallen pieces of wall.
-  for (let i = 0; i < 8; i++) {
-    const s = 0.9 + rand() * 1.2;
-    const x = (rand() - 0.5) * 22;
-    const z = wallZ + 3 + rand() * 7;
-    if (Math.abs(x) < 2.8) continue;
-    const chunk = add(boxGeometry(s * 1.5, s * 0.8, s), mat.wall, x, s * 0.3, z);
-    chunk.rotation.set((rand() - 0.5) * 0.3, rand() * 3, (rand() - 0.5) * 0.5);
-    makeSolid(chunk);
-  }
-
   // --- Houses ----------------------------------------------------------------
   // The owner's house models, placed in rows. Each faces "forward" (towards +z)
   // in its own holder, which is then turned and placed. An unseen block the same
@@ -199,25 +205,9 @@ export async function createArena(scene) {
     }
   }
 
-  // Barricade across the street: crates, barrels and beams.
+  // Barricade across the street (the owner's model: cart, barrels and timber).
   colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 0.6, maxZ: backZ + 2 });
-  for (let i = 0; i < 12; i++) {
-    const x = -street / 2 + 0.4 + rand() * (street - 0.8);
-    const tier = rand() < 0.4 ? 1 : 0;
-    const z = backZ + 0.3 + (rand() - 0.5) * 0.7;
-    if (rand() < 0.5) {
-      const s = 0.7 + rand() * 0.4;
-      const crate = add(boxGeometry(s, s, s, 1), mat.wood, x, s / 2 + tier * 0.85, z);
-      crate.rotation.y = rand();
-      occluders.push(crate);
-    } else {
-      occluders.push(add(new THREE.CylinderGeometry(0.4, 0.35, 0.95, 12), mat.wood, x, 0.48 + tier * 0.9, z));
-    }
-  }
-  for (let i = 0; i < 4; i++) {
-    const beam = add(boxGeometry(street + 1, 0.2, 0.2, 1), mat.wood, 0, 0.9 + rand() * 1.2, backZ - 0.2 + rand() * 0.3);
-    beam.rotation.set(0, (rand() - 0.5) * 0.2, (rand() - 0.5) * 0.3);
-  }
+  placeModel('barricade', 0, backZ + 0.7, street + 1.2, { solid: false });
 
   // Helpers for larger structures.
   const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
@@ -240,32 +230,29 @@ export async function createArena(scene) {
   // --- The Bretxa Reial ---------------------------------------------------------
   // The main breach, in the stretch of wall between the Santa Clara and Portal Nou
   // bastions. The bombardment brought down the wall and the tower of Sant Joan.
-  // Low stumps of wall are all that is left across the gap.
-  for (let x = -gap + 1; x < gap - 1; x += 1.3 + rand() * 0.8) {
-    if (Math.abs(x) < 4) continue; // the way through
-    const h = (0.4 + rand() * 2.4) * (0.35 + Math.abs(x) / gap);
-    const stump = add(boxGeometry(1.2 + rand() * 0.8, h, a.wallThickness * (0.5 + rand() * 0.5)), mat.wall,
-      x, h / 2, wallZ + (rand() - 0.5) * 1.2);
-    stump.rotation.set((rand() - 0.5) * 0.12, (rand() - 0.5) * 0.4, (rand() - 0.5) * 0.12);
-    makeSolid(stump, h > 1.1);
+  // What is left of the tower of Sant Joan stands at the west edge of the gap,
+  // its collapsed side towards the breach; the same ruin, smaller and turned the
+  // other way, closes the east edge. Slopes of fallen stone lie either side of
+  // the way through.
+  const ruin = sizeOf('tower_sant_joan_ruin');
+  for (const [side, size] of [[-1, 17], [1, 13]]) {
+    const cx = side * (gap + size * 0.28);
+    placeModel('tower_sant_joan_ruin', cx, wallZ, size, { mirror: side < 0, solid: false });
+    // Only the standing half blocks the way; the fallen stone at its foot can be walked over.
+    const deep = (ruin.z / ruin.x) * size;
+    colliders.push({
+      minX: Math.min(cx, cx + (side * size) / 2), maxX: Math.max(cx, cx + (side * size) / 2),
+      minZ: wallZ - deep / 2, maxZ: wallZ + deep / 2,
+    });
   }
-  // The ruin of the tower of Sant Joan at the west edge of the breach: a broken
-  // square stump, higher at the back, with its fallen stone at its foot.
-  {
-    const g = placed(-gap - 3.2, wallZ - 1.6, 0);
-    const size = 7;
-    const heights = [[-1, -1, 15], [1, -1, 12], [-1, 1, 10.5], [1, 1, 6]];
-    for (const [qx, qz, h] of heights) {
-      const part = add(boxGeometry(size / 2, h, size / 2), mat.wall, (qx * size) / 4, h / 2, (qz * size) / 4, { parent: g });
-      makeSolid(part);
-    }
-    for (let i = 0; i < 9; i++) {
-      const sz = 0.7 + rand() * 1.1;
-      const block = add(boxGeometry(sz * 1.4, sz * 0.8, sz), mat.wall, 3 + rand() * 5, sz * 0.3, 2 + rand() * 5, { parent: g });
-      block.rotation.set((rand() - 0.5) * 0.5, rand() * 3, (rand() - 0.5) * 0.5);
-      makeSolid(block, sz > 1.2);
-    }
+  for (const side of [-1, 1]) {
+    placeModel('rubble_slope', side * 6.2, wallZ + 2.5, 10, { mirror: side > 0, solid: false });
   }
+
+  // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
+  placeModel('gabions', 6.5, wallZ + 17, 3.4);
+  placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
+  placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: Math.PI / 2 });
 
   // Santa Maria del Mar on the skyline to the south-west: a high plain nave
   // between two slender eight-sided towers, shaped after the museum model.
