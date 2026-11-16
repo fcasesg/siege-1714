@@ -25,8 +25,9 @@ export async function createArena(scene) {
 
   // The buildings and wall pieces the owner made in Meshy. Loaded once, then copied.
   const HOUSES = ['house_artisan_a', 'house_artisan_b', 'house_merchant_a', 'house_merchant_b'];
-  const BROKEN = []; // put a model's name here to leave it out of the rows
-  const DAMAGED = ['house_damaged_a', 'house_damaged_b'];
+  // Left out until regenerated: its mesh has folded black triangles across the front.
+  const BROKEN = ['house_damaged_b'];
+  const DAMAGED = ['house_damaged_a'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
   const PROPS = ['tower_sant_joan_ruin', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
@@ -128,21 +129,6 @@ export async function createArena(scene) {
     }
   }
 
-  // Rubble spilling out of the breach into the square.
-  for (let i = 0; i < 190; i++) {
-    const spread = Math.pow(rand(), 0.7);
-    const x = (rand() - 0.5) * (a.breachWidth + 8) * (0.4 + spread);
-    const z = wallZ - 3 + spread * 13 * rand() + rand() * 2;
-    let size = 0.12 + Math.pow(rand(), 2) * 0.9;
-    if (Math.abs(x) < 3 && size > 0.5) size = 0.3; // keep a clear path through the middle of the breach
-    const rock = add(new THREE.DodecahedronGeometry(size, 0), mat.rubble, x, size * 0.3, z, { cast: size > 0.4 });
-    rock.rotation.set(rand() * 3, rand() * 3, rand() * 3);
-    rock.scale.y = 0.55 + rand() * 0.5;
-    if (size > 0.75) {
-      occluders.push(rock);
-      colliders.push({ minX: x - size * 0.7, maxX: x + size * 0.7, minZ: z - size * 0.7, maxZ: z + size * 0.7 });
-    }
-  }
   // --- Houses ----------------------------------------------------------------
   // The owner's house models, placed in rows. Each faces "forward" (towards +z)
   // in its own holder, which is then turned and placed. An unseen block the same
@@ -174,7 +160,8 @@ export async function createArena(scene) {
     let last = null;
     while (total < length - 2.5) {
       let name;
-      do name = list.length < damagedAtStart ? pick(DAMAGED) : pick(HOUSES); while (name === last);
+      const pool = list.length < damagedAtStart ? DAMAGED : HOUSES;
+      do name = pick(pool); while (name === last && pool.length > 1);
       last = name;
       const len = sizeOf(name).x * scaleFor(name);
       list.push({ name, len });
@@ -189,7 +176,7 @@ export async function createArena(scene) {
   for (const side of [-1, 1]) {
     let z = sideStart;
     // The houses nearest the wall took the bombardment.
-    for (const { name, len } of row(backZ + 7 - sideStart, 2)) {
+    for (const { name, len } of row(backZ + 7 - sideStart, 1)) {
       house(side * (a.width / 2), z + len / 2, -side * (Math.PI / 2), name, len);
       z += len;
     }
