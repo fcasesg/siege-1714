@@ -3,7 +3,8 @@ import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadSickle, attachToHand } from './weapons.js';
 import { lineBlocked } from './geometry.js';
-import { makeDestral, makeTrabuc } from './drops.js';
+import { makeTrabuc } from './drops.js';
+import { loadModel } from './models.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -20,8 +21,58 @@ export async function createHero(scene) {
   const leftSickle = await loadSickle();
   attachToHand(character, leftSickle, config.leftSickle, 'LeftHand');
   // Weapons picked up in the fight, held in the right hand in place of the sickles.
-  const held = { destral: await makeDestral(), trabuc: await makeTrabuc() };
-  attachToHand(character, held.destral, config.sickle);
+  const held = { destral: await loadModel('destral'), trabuc: await makeTrabuc() };
+  // Put a model into a pose's moment: freeze the hero there to measure him, then
+  // give back what the hand and forearm look like at that instant.
+  function measurePose(pose, time) {
+    const action = character.actions[pose];
+    character.mixer.stopAllAction();
+    action.reset().play();
+    action.paused = true;
+    const at = (t) => {
+      action.time = t;
+      character.mixer.update(0);
+      character.model.updateWorldMatrix(true, true);
+      return {
+        hand: character.bone('RightHand').getWorldPosition(new THREE.Vector3()),
+        elbow: character.bone('RightForeArm').getWorldPosition(new THREE.Vector3()),
+      };
+    };
+    const before = at(time - 0.05);
+    const after = at(time + 0.05);
+    const now = at(time);
+    action.paused = false;
+    return { now, motion: after.hand.clone().sub(before.hand), done: () => {
+      character.mixer.stopAllAction();
+      character.actions.Idle_4.reset().play(); // back to standing (play() would think he still is)
+    } };
+  }
+  // The destral: the file lies on a diagonal. Its handle runs from the butt up to the head
+  // along (-0.876, 0.482, 0), and the blade sticks out from the head along (-0.482, -0.876, 0).
+  // He holds it near the butt, the handle running out of his fist along the forearm, the
+  // edge leading the swing at the moment the blow lands.
+  {
+    const c = config.destral;
+    const axe = held.destral;
+    const along = new THREE.Vector3(-0.876, 0.482, 0);
+    const edge = new THREE.Vector3(-0.482, -0.876, 0);
+    const butt = new THREE.Vector3(0.95, -0.47, 0);
+    const k = c.length / 1.9; // the file is 1.9 long
+    axe.scale.setScalar(k);
+    axe.position.copy(butt.clone().addScaledVector(along, c.gripFromButt).multiplyScalar(-k)); // the grip at the origin
+    const pivot = new THREE.Group();
+    pivot.add(axe);
+    const holder = attachToHand(character, null, { offset: [0, 0.07, -0.02], rotation: [0, 0, 0] });
+    const m = measurePose(c.clip, c.hit);
+    const d = m.now.hand.clone().sub(m.now.elbow).normalize(); // forearm, elbow to fist
+    const e = m.motion.clone().addScaledVector(d, -m.motion.dot(d)).normalize(); // which way the blow travels
+    const fromFile = new THREE.Matrix4().makeBasis(edge, along, edge.clone().cross(along));
+    const inWorld = new THREE.Matrix4().makeBasis(e, d, e.clone().cross(d));
+    const want = new THREE.Quaternion().setFromRotationMatrix(inWorld.multiply(fromFile.transpose()));
+    pivot.quaternion.copy(holder.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(want));
+    holder.add(pivot);
+    m.done();
+  }
   // The trabuc is gripped so that, in the firing pose, its muzzle points straight
   // ahead along his aim with the lock on top (worked out once, from that pose).
   {

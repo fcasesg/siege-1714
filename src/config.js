@@ -181,6 +181,8 @@ export const config = {
   // The destral (axe): a weapon for a while. One heavy chop per click.
   destral: {
     lasts: 20, // seconds before he throws it aside for his sickles
+    length: 0.8, // metres, butt to the top of the head
+    gripFromButt: 0.25, // how far up the handle from the butt his hand is, in the file's units (it is 1.9 long)
     clip: 'Heavy_Hammer_Swing',
     speed: 1.5,
     start: 0.7, // where the wind-up starts in the animation
