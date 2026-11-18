@@ -43,10 +43,10 @@ export function createPanel(config) {
   assault.add(config.bombard, 'warning', 0.5, 3, 0.1).name('cannon warning (s)');
   assault.add(config.bombard, 'radius', 1.5, 6, 0.1).name('cannon blast (m)');
   assault.add(config.bombard, 'heroDamage', 0, 100, 1).name('cannon damage');
-  assault.add(config.fury, 'kills', 2, 10, 1).name('kills for Fury');
+  assault.add(config.fury, 'kills', 2, 10, 1).name('kills for Desperta ferro');
   assault.add(config.fury, 'within', 3, 20, 0.5).name('...within (s)');
-  assault.add(config.fury, 'lasts', 2, 20, 0.5).name('Fury lasts (s)');
-  assault.add(config.fury, 'speed', 1, 2, 0.05).name('Fury speed');
+  assault.add(config.fury, 'lasts', 2, 20, 0.5).name('Desperta ferro lasts (s)');
+  assault.add(config.fury, 'speed', 1, 2, 0.05).name('Desperta ferro speed');
 
   gui.close();
   return gui;

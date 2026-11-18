@@ -94,6 +94,7 @@ export async function createWaves(scene, breach) {
         ]);
         s.counted = false;
         s.order = { x, z };
+        s.wasInLine = true; // more likely to leave something behind
       });
       volley.phase = 'forming';
       volley.t = 0;

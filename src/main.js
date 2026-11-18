@@ -9,6 +9,7 @@ import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { createBombardment } from './bombard.js';
 import { createAllies } from './allies.js';
+import { createDrops } from './drops.js';
 import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -39,6 +40,11 @@ const blood = createBlood(scene);
 const gunfire = createGunfire(scene);
 for (const e of [...enemies, ...waves.sentries, ...allies.soldiers]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
 createPanel(config);
+// The trabuc's blast: smoke and flash from the muzzle, and a jolt.
+hero.onShoot = (x, y, z, dirX, dirZ) => {
+  gunfire.fire(x, y, z, dirX, dirZ);
+  rig.shake(0.18);
+};
 // The besiegers' guns, firing into the square.
 const bombard = createBombardment(scene, {
   minX: -config.arena.width / 2 + 2, maxX: config.arena.width / 2 - 2,
@@ -55,7 +61,7 @@ function showCall(text) {
   callFor = 1.6;
 }
 
-// Fury: kills come close together, he is lifted for a few seconds. Shown by the yellow
+// "Desperta ferro!" (Fury in the code): kills come close together, he is lifted for a few seconds. Shown by the yellow
 // bar above his health: it fills with the kill streak and drains while Fury lasts.
 const furyEl = document.getElementById('fury');
 const furyFill = document.getElementById('furybar').appendChild(document.createElement('i'));
@@ -71,7 +77,7 @@ function countKill() {
   if (hero.fury === 0 && recentKills.length >= f.kills) {
     hero.fury = f.lasts;
     recentKills = [];
-    showCall('Fúria!');
+    showCall('Desperta ferro!');
   }
   if (hard.bars < 4 && ++hard.kills >= config.hardened.killsPerBar) {
     hard.kills = 0;
@@ -100,6 +106,15 @@ function updateFury() {
   senyeraBars.forEach((el, i) => el.classList.toggle('on', i < hard.bars));
 }
 
+// What fallen Bourbons leave behind, and what picking each up does.
+const drops = createDrops(scene);
+function pickUp(kind, name) {
+  showCall(name);
+  if (kind === 'porro') hero.heal(config.porro.heal);
+  else if (kind === 'espardenyes') hero.sandals = config.espardenyes.lasts;
+  else hero.arm(kind);
+}
+
 // What happens the instant a cut lands: freeze, shake, blood.
 let hitStop = 0;
 hero.onHit = (soldier, finisher) => {
@@ -113,6 +128,7 @@ hero.onHit = (soldier, finisher) => {
   if (!soldier.alive && !soldier.furyCounted) {
     soldier.furyCounted = true;
     countKill();
+    drops.fromKill(soldier);
   }
 };
 
@@ -196,6 +212,7 @@ function restart() {
   waves.restart();
   allies.restart(waves.strength());
   bombard.reset();
+  drops.reset();
   recentKills = [];
   Object.assign(hard, { bars: 0, kills: 0, armed: true });
   startIntro();
@@ -349,6 +366,7 @@ function step() {
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
   allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
+  drops.update(fightDt, waves.time, hero, pickUp);
   updateFury();
   updateHud(dt);
   blood.update(dt);
@@ -371,4 +389,4 @@ startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops };

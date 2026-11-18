@@ -3,6 +3,7 @@ import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadSickle, attachToHand } from './weapons.js';
 import { lineBlocked } from './geometry.js';
+import { makeDestral, makeTrabuc } from './drops.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -18,6 +19,19 @@ export async function createHero(scene) {
   // A second sickle in his left hand.
   const leftSickle = await loadSickle();
   attachToHand(character, leftSickle, config.leftSickle, 'LeftHand');
+  // Weapons picked up in the fight, held in the right hand in place of the sickles.
+  const held = { destral: makeDestral(), trabuc: makeTrabuc() };
+  for (const w of Object.values(held)) {
+    attachToHand(character, w, config.sickle);
+    w.visible = false;
+  }
+  function showWeapon(kind) {
+    sickle.visible = !kind;
+    leftSickle.visible = !kind;
+    for (const [k, w] of Object.entries(held)) w.visible = k === kind;
+  }
+  let swing = null; // a destral blow in progress: { action, landed }
+  let shooting = 0; // time left holding the trabuc out after a shot
 
   const contactShadow = addContactShadow(scene, character);
 
@@ -96,9 +110,9 @@ export async function createHero(scene) {
     attack = { action, step, queued: false, landed: false };
   }
 
-  // In Fury he is faster and his blows land harder.
-  // Battle-hardened (the quatre barres) makes him faster too.
-  const boost = () => (hero.fury > 0 ? config.fury.speed : 1) * (hero.hardened || 1);
+  // In Fury he is faster and his blows land harder. Battle-hardened (the quatre barres)
+  // and the espardenyes make him faster too.
+  const boost = () => (hero.fury > 0 ? config.fury.speed : 1) * (hero.hardened || 1) * (hero.sandals > 0 ? config.espardenyes.speed : 1);
   const might = () => (hero.fury > 0 ? config.fury.damage : 1);
 
   // No blade reaches through a barricade, gabions or a wall.
@@ -193,6 +207,59 @@ export async function createHero(scene) {
     if (t >= c.end || !heavy.action.isRunning()) endHeavy();
   }
 
+  // The destral: one heavy overhand chop, slow to come down, cleaving whoever is in front.
+  function startSwing(enemies) {
+    const c = config.destral;
+    const target = nearestEnemy(enemies, config.combo.aimAssist);
+    if (target) hero.facing = angleTo(target.position.x, target.position.z);
+    group.rotation.y = hero.facing;
+    const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed * boost() });
+    action.time = c.start;
+    swing = { action, landed: false };
+  }
+  function updateSwing(dt, colliders, enemies) {
+    const c = config.destral;
+    const t = swing.action.time;
+    if (!swing.landed && t >= c.hit) {
+      swing.landed = true;
+      for (const e of enemies) {
+        if (!e.alive || behindCover(e, colliders)) continue;
+        const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
+        if (d > c.range + e.radius) continue;
+        if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
+        e.hit(c.damage * might(), hero.position.x, hero.position.z, c.knockback);
+        hero.hits++;
+        if (hero.onHit) hero.onHit(e, true);
+      }
+    }
+    if (t >= c.end || !swing.action.isRunning()) {
+      swing = null;
+      if (hero.weapon && hero.weapon.time <= 0) hero.disarm();
+    }
+  }
+  // The trabuc: a blast of shot in a wide cone in front, knocking down everyone it reaches.
+  function fireTrabuc(enemies, colliders) {
+    const c = config.trabuc;
+    const target = nearestEnemy(enemies, c.range);
+    if (target) hero.facing = angleTo(target.position.x, target.position.z);
+    group.rotation.y = hero.facing;
+    character.hold(c.pose, c.poseAt, 0.08); // arm out, the gun levelled (a borrowed pose until a firing animation exists)
+    shooting = c.hold;
+    hero.weapon.shots--;
+    const dirX = -Math.sin(hero.facing);
+    const dirZ = -Math.cos(hero.facing);
+    for (const e of enemies) {
+      if (!e.alive || behindCover(e, colliders)) continue;
+      const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
+      if (d > c.range) continue;
+      if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
+      e.hit(c.damage, hero.position.x, hero.position.z, c.knockback * (1 - d / c.range) + 0.3);
+      hero.hits++;
+      if (hero.onHit) hero.onHit(e, true);
+    }
+    if (hero.onShoot) hero.onShoot(hero.position.x + dirX * 0.7, 1.35, hero.position.z + dirZ * 0.7, dirX, dirZ);
+  }
+
   function endHeavy() {
     heavy = null;
   }
@@ -282,6 +349,8 @@ export async function createHero(scene) {
       hurt = 0;
       shield = 0;
       hero.fury = 0;
+      hero.sandals = 0;
+      hero.disarm();
       hero.crouching = false;
       character.stand();
       character.play('Idle_4', { fade: 0 });
@@ -295,7 +364,28 @@ export async function createHero(scene) {
     onHit: null, // set by the game: called with (soldier, isFinisher) each time a cut lands
     invulnerable: false, // true while rolling: blows pass through him
     leftSickle,
-    attacking: () => attack !== null || heavy !== null,
+    attacking: () => attack !== null || heavy !== null || swing !== null || shooting > 0,
+    sandals: 0, // seconds left wearing espardenyes
+    weapon: null, // a weapon picked up: { kind: 'destral', time } or { kind: 'trabuc', shots }
+    onShoot: null, // set by the game: called with the muzzle position and direction when the trabuc fires
+    // Picking up a weapon: it replaces the sickles until it is spent.
+    arm(kind) {
+      attack = null;
+      heavy = null;
+      swing = null;
+      hero.weapon = kind === 'destral' ? { kind, time: config.destral.lasts } : { kind, shots: config.trabuc.shots };
+      showWeapon(kind);
+    },
+    disarm() {
+      hero.weapon = null;
+      swing = null;
+      shooting = 0;
+      showWeapon(null);
+    },
+    // A long drink from the porró.
+    heal(amount) {
+      hero.health = Math.min(config.hero.health, hero.health + amount);
+    },
     dodging: () => dodge !== null,
     update(dt, input, cameraYaw, colliders = [], enemies = [], allies = []) {
       friends = allies;
@@ -305,6 +395,11 @@ export async function createHero(scene) {
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
       hero.fury = Math.max(0, hero.fury - dt);
+      hero.sandals = Math.max(0, hero.sandals - dt);
+      if (hero.weapon && hero.weapon.kind === 'destral') {
+        hero.weapon.time -= dt;
+        if (hero.weapon.time <= 0 && !swing) hero.disarm();
+      }
       shield = Math.max(0, shield - dt);
       // Left alone for a few seconds, he gets his strength back.
       sinceHit += dt;
@@ -330,13 +425,31 @@ export async function createHero(scene) {
         if (dodge) return;
       }
 
-      if (!heavy && !attack && input.heavyPressed) startHeavy(enemies);
+      // With a picked-up weapon, left click uses it (the sickle moves wait until it is spent).
+      if (hero.weapon) {
+        if (swing) {
+          updateSwing(dt, colliders, enemies);
+          if (swing) return;
+        }
+        if (shooting > 0) {
+          shooting -= dt;
+          if (shooting > 0) return;
+          if (hero.weapon.kind === 'trabuc' && hero.weapon.shots <= 0) hero.disarm();
+        }
+        if (hero.weapon && input.attackPressed) {
+          if (hero.weapon.kind === 'destral') startSwing(enemies);
+          else fireTrabuc(enemies, colliders);
+          return;
+        }
+      }
+
+      if (!hero.weapon && !heavy && !attack && input.heavyPressed) startHeavy(enemies);
       if (heavy) {
         updateHeavy(dt, colliders, enemies);
         if (heavy) return;
       }
 
-      if (!attack && input.attackPressed) startCut(0);
+      if (!hero.weapon && !attack && input.attackPressed) startCut(0);
       if (attack) {
         updateAttack(dt, input, colliders, enemies);
         if (attack) return;

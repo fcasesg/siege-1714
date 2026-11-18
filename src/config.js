@@ -163,6 +163,41 @@ export const config = {
       aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
   },
+  // Things a fallen Bourbon may leave behind (Catalan folklore): see src/drops.js.
+  drops: {
+    chance: 0.15, // share of the hero's kills that leave something
+    lineChance: 0.45, // ...for men of a volley line: worth charging them
+    weights: { porro: 40, espardenyes: 30, destral: 22, trabuc: 6 }, // how often each kind, relatively (the trabuc is rare)
+    most: 4, // the most lying about at once (the oldest goes)
+    lasts: 18, // seconds one lies there before it is lost
+    reach: 1.1, // how close he must walk to pick it up, in metres
+  },
+  porro: { heal: 45 }, // a long drink: health back, of 100
+  espardenyes: { lasts: 20, speed: 1.35 }, // seconds of light feet, and how much faster at everything
+  // The destral (axe): a weapon for a while. One heavy chop per click.
+  destral: {
+    lasts: 20, // seconds before he throws it aside for his sickles
+    clip: 'Heavy_Hammer_Swing',
+    speed: 1.5,
+    start: 0.7, // where the wind-up starts in the animation
+    hit: 1.55, // the moment the blade comes down (measured from the hand's speed)
+    end: 1.83,
+    damage: 4, // a soldier has 6: two chops, or one in Fury
+    range: 2.3,
+    arc: 1.2,
+    knockback: 1.4,
+  },
+  // The trabuc (blunderbuss): a few blasts of shot in a wide cone.
+  trabuc: {
+    shots: 4,
+    range: 9, // metres
+    arc: 0.38, // half-width of the cone, in radians (about 22 degrees each side)
+    damage: 6, // kills a soldier outright
+    knockback: 2.2,
+    hold: 0.5, // seconds he holds the gun out after a shot
+    pose: 'Thrust_Slash', // borrowed: the arm-out moment of a thrust, until a firing animation exists
+    poseAt: 0.85,
+  },
   // The volley line: now and then a file of Bourbons forms a line across the square and
   // fires together on the word of command. Crouch behind cover, roll, or get out of the way.
   volley: {
@@ -224,7 +259,8 @@ export const config = {
     loseBelow: 1 / 3, // a bar is lost when his health falls below this share...
     rearmAbove: 2 / 3, // ...and can only be lost again once he has healed above this share
   },
-  // Fury: cut men down fast enough and for a few seconds he is faster and hits harder.
+  // "Desperta ferro!" (awake, iron!), the Almogàvers' battle cry: cut men down fast enough
+  // and for a few seconds he is faster and hits harder. Called `fury` in the code.
   fury: {
     kills: 5, // this many kills...
     within: 8, // ...within this many seconds sets it off

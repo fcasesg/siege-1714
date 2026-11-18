@@ -174,6 +174,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       soldier.deadFor = 0;
       soldier.furyCounted = false;
       soldier.order = null;
+      soldier.wasInLine = false;
       soldier.route = route.map((p) => p.clone());
       soldier.sentry = sentry;
       soldier.blocked = 0;
