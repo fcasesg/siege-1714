@@ -30,13 +30,60 @@ function pushOut(position, radius, colliders) {
 }
 
 
-export async function createSoldier(scene) {
+// The Coronela's coat colour, laid over the Bourbon model as a stand-in until the
+// owner's own Coronela militiaman model exists: the off-white cloth turns blue.
+function dressAsCoronela(model) {
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    // Skin and cloth share the same pale colours on the texture, so colour alone cannot
+    // tell them apart. Instead, mark every corner of the body by the bone that moves it:
+    // head, neck and hands stay as they are; everything else may be recoloured.
+    const geometry = o.geometry;
+    if (o.isSkinnedMesh && !geometry.attributes.clothMask) {
+      const bones = o.skeleton.bones;
+      const index = geometry.attributes.skinIndex;
+      const weight = geometry.attributes.skinWeight;
+      const mask = new Float32Array(index.count);
+      for (let v = 0; v < index.count; v++) {
+        let best = 0;
+        for (let k = 1; k < 4; k++) if (weight.getComponent(v, k) > weight.getComponent(v, best)) best = k;
+        const name = bones[index.getComponent(v, best)]?.name || '';
+        mask[v] = /Head|Neck|Hand|Thumb|Index|Middle|Ring|Pinky/.test(name) ? 0 : 1;
+      }
+      geometry.setAttribute('clothMask', new THREE.BufferAttribute(mask, 1));
+    }
+    o.material = o.material.clone(); // his own copy: the Bourbons keep their white coats
+    o.material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float clothMask;\nvarying float vCloth;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = clothMask;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vCloth;')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 c = diffuseColor.rgb;
+          float light = dot(c, vec3(0.299, 0.587, 0.114));
+          float top = max(max(c.r, c.g), c.b);
+          float sat = (top - min(min(c.r, c.g), c.b)) / max(top, 0.001);
+          // Pale cream cloth (coat, waistcoat, breeches) becomes Coronela blue; the red
+          // cuffs are too coloured and the hat and shoes too dark to be touched.
+          float cloth = vCloth * smoothstep(0.10, 0.22, light) * (1.0 - smoothstep(0.66, 0.78, sat));
+          diffuseColor.rgb = mix(c, vec3(0.045, 0.075, 0.21) * (0.5 + light), cloth);
+        }`);
+    };
+    o.material.customProgramCacheKey = () => 'coronela';
+  });
+}
+
+// side: 'bourbon' (the attackers) or 'coronela' (the city's militia, on the hero's side).
+export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   const group = new THREE.Group();
   group.visible = false; // he waits out of sight until a wave sends him in
   scene.add(group);
 
   const character = await loadCharacter('/assets/models/bourbon_infantryman.glb', { castShadow: false });
   character.model.rotation.y = Math.PI;
+  if (side === 'coronela') dressAsCoronela(character.model);
   // A real running stride (Running) with the musket held levelled (Run_and_Shoot's arms).
   character.combine(ADVANCE, 'Running', 'Run_and_Shoot');
   const materials = [];
@@ -76,7 +123,7 @@ export async function createSoldier(scene) {
     ctx.clearRect(0, 0, 96, 12);
     ctx.fillStyle = 'rgba(0,0,0,0.7)';
     ctx.fillRect(0, 0, 96, 12);
-    ctx.fillStyle = '#b3261a';
+    ctx.fillStyle = side === 'coronela' ? '#3c6db0' : '#b3261a';
     ctx.fillRect(2, 2, 92 * Math.max(0, soldier.health) / config.soldier.health, 8);
     barTexture.needsUpdate = true;
   }
@@ -86,7 +133,13 @@ export async function createSoldier(scene) {
   const soldier = {
     group,
     character,
+    side,
     position: group.position,
+    foe: null, // whom he is fighting right now (the hero, or a man of the other side)
+    chooseFoe: null, // set by whoever commands him: picks his foe each moment (null: he has none)
+    post: null, // a spot to hold when he has no foe (militia only)
+    postFacing: Math.PI, // which way to face at his post
+    crouching: false,
     radius: config.soldier.radius,
     health: config.soldier.health,
     alive: false,
@@ -111,6 +164,13 @@ export async function createSoldier(scene) {
     lean: 0, // how far he is leaning back (-) or forward (+)
     flash: 0, // time left glowing pale after a hit
     shove: new THREE.Vector3(), // distance still to slide back after a hit
+    // A blow or ball from a man of the other side, in the hero's terms (out of 100).
+    // Returns true, as the hero's own does when a blow lands.
+    takeHit(damage, fromX, fromZ) {
+      if (!soldier.alive) return false;
+      soldier.hit(Math.max(1, Math.round(damage / 5)), fromX, fromZ, 0.3);
+      return true;
+    },
     // Called by the hero when a cut lands. fromX/fromZ: where the blow came from.
     hit(damage, fromX, fromZ, push = config.combo.knockback) {
       if (!soldier.alive) return;
@@ -169,7 +229,12 @@ export async function createSoldier(scene) {
     },
     update(dt, hero, colliders = []) {
       if (!soldier.active) return;
-      soldier.step(dt, hero, colliders);
+      // Whom to fight: the hero, unless his commander chooses for him. Nobody at all:
+      // he holds his post (a stand-in foe that is never alive marks where it is).
+      let foe = soldier.chooseFoe ? soldier.chooseFoe(hero) : hero;
+      if (!foe) foe = { position: soldier.post || soldier.position, alive: false };
+      soldier.foe = foe;
+      soldier.step(dt, foe, colliders);
       // Lean back before the thrust and forward into it.
       const wantLean = soldier.state === 'windup' ? -0.16 : soldier.state === 'lunge' ? 0.22 : 0;
       soldier.lean += (wantLean - soldier.lean) * (1 - Math.exp(-14 * dt));
@@ -262,7 +327,7 @@ export async function createSoldier(scene) {
         const shot = c.shot;
         // He follows the hero with the musket until just before he fires.
         if (soldier.timer > shot.lockTime) face(4);
-        if (!soldier.sentry && distance < c.attackRange + 1.5 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
+        if (!soldier.sentry && hero.alive !== false && distance < c.attackRange + 1.5 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
           soldier.state = 'guard'; // the hero has closed in: no time to shoot
           guard(0.2);
         } else if (soldier.timer <= 0) {
@@ -298,7 +363,7 @@ export async function createSoldier(scene) {
             if (cut === null || cut.near > reach) continue;
             // A wall stops any ball. Low cover only saves a man crouched close behind it
             // (measured from the far side of the cover, however thick it is).
-            const sheltered = target === hero && hero.crouching && reach - cut.far < 2.5;
+            const sheltered = target === hero && !!hero.crouching && reach - cut.far < 2.5;
             if (!box.low || sheltered) target = null;
           }
           if (target === hero) {
@@ -311,7 +376,7 @@ export async function createSoldier(scene) {
       }
       if (soldier.state === 'reload') {
         const action = character.current();
-        if (!soldier.sentry && distance < c.shot.range * 0.7 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
+        if (!soldier.sentry && hero.alive !== false && distance < c.shot.range * 0.7 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
           soldier.state = 'guard'; // the hero is coming: stop loading and meet him with the bayonet
           guard(0.2);
         } else if (!action.isRunning() || action.time >= action.getClip().duration - 0.05) {
@@ -388,6 +453,29 @@ export async function createSoldier(scene) {
         }
         return false;
       };
+
+      // A militiaman with nobody to fight goes back to his post and stands ready there.
+      if (!heroAlive && soldier.post) {
+        const px = soldier.post.x - soldier.position.x;
+        const pz = soldier.post.z - soldier.position.z;
+        if (Math.hypot(px, pz) > 0.8) {
+          running();
+          run(Math.atan2(-px, -pz), Math.min(c.walkSpeed * dt, Math.hypot(px, pz)));
+          return;
+        }
+        if (soldier.state === 'advance') {
+          soldier.state = 'guard';
+          guard(0.2);
+        }
+        const turn = Math.atan2(Math.sin(soldier.postFacing - soldier.facing), Math.cos(soldier.postFacing - soldier.facing));
+        soldier.facing += Math.sign(turn) * Math.min(Math.abs(turn), 2 * dt);
+        group.rotation.y = soldier.facing;
+        if (!soldier.loaded && soldier.state !== 'reload') {
+          soldier.state = 'reload';
+          character.play(RELOAD, { loop: false, fade: 0.25, speed: c.shot.reloadSpeed });
+        }
+        return;
+      }
 
       if (soldier.sentry) {
         // The firing line outside the wall. He keeps his post and shoots only at a man who has come out past the breach.

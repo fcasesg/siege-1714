@@ -164,6 +164,18 @@ export const config = {
     blend: 1.4, // seconds the swing takes; then the assault begins
     shake: 0.55, // how hard the blast jolts the camera
   },
+  // The Coronela militia fighting beside the hero.
+  allies: {
+    // Where they stand, [x, z]: two behind the barricade in the square, one behind the gabions by the cannon.
+    posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3]],
+    from: [0, 0, 17.2], // where fresh men come up from, by the street at the back
+    leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
+    reinforce: [6, 25], // seconds before a fallen man is replaced, at the start and at the latest
+    slowestBy: 420, // seconds into the assault when replacements are slowest
+    shotGap: 1.2, // least seconds between one militiaman's shot and the next
+    aim: 0.05, // how far their shots may stray, in radians
+    bodies: 10, // seconds a fallen militiaman lies before he is cleared away
+  },
   // The besiegers' guns firing into the square.
   bombard: {
     firstAfter: 35, // seconds into the assault before the first shot

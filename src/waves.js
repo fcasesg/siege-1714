@@ -23,25 +23,49 @@ export async function createWaves(scene, breach) {
   });
   postSentries();
 
-  const striking = (s) => s.active && s.alive && (s.state === 'windup' || s.state === 'lunge');
-  const aiming = (s) => s.active && s.alive && s.state === 'aim';
+  // The limits on how many may strike or shoot at once are there to keep the fight fair
+  // for the player; they apply only to men fighting the hero, not to fights with the militia.
+  let heroRef = null;
+  const atHero = (s) => s.foe === heroRef;
+  const striking = (s) => s.active && s.alive && atHero(s) && (s.state === 'windup' || s.state === 'lunge');
+  const aiming = (s) => s.active && s.alive && atHero(s) && s.state === 'aim';
   let sinceShot = 10;
   const squad = {
-    soldiers, // so that a soldier's shot can find the others in its path
-    mayStrike: () => soldiers.filter(striking).length < c.strikers + Math.floor((waves.strength() - c.first) / c.strikersPer),
-    mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
+    // Everyone a musket ball could hit on its way, of either side.
+    get soldiers() {
+      return waves.friends.length ? [...soldiers, ...waves.friends] : soldiers;
+    },
+    mayStrike: (s) => !atHero(s) || soldiers.filter(striking).length < c.strikers + Math.floor((waves.strength() - c.first) / c.strikersPer),
+    mayShoot: (s) => !atHero(s) || (sinceShot > c.shotGap && !soldiers.some(aiming)),
     aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.strength() - c.first) * c.aimImprove)),
     trespass: () => trespassing,
   };
   let trespassing = false; // whether the hero has come out past the breach
   for (const s of sentries) s.squad = squad;
-  for (const s of soldiers) s.squad = squad;
+  for (const s of soldiers) {
+    s.squad = squad;
+    // Each fights whoever is nearest: the hero or a militiaman (the hero counts a little nearer).
+    s.chooseFoe = (hero) => {
+      let best = hero.alive ? hero : null;
+      let bestD = best ? Math.hypot(hero.position.x - s.position.x, hero.position.z - s.position.z) * 0.8 : Infinity;
+      for (const f of waves.friends) {
+        if (!f.active || !f.alive) continue;
+        const d = Math.hypot(f.position.x - s.position.x, f.position.z - s.position.z);
+        if (d < bestD) {
+          best = f;
+          bestD = d;
+        }
+      }
+      return best;
+    };
+  }
 
   const toSoldier = new THREE.Vector3();
   const forward = new THREE.Vector3();
   const waves = {
     soldiers,
     sentries,
+    friends: [], // the militia fighting beside the hero: set by the game once they exist
     time: 0, // seconds the assault has lasted
     kills: 0, // soldiers the hero has cut down
     nextIn: c.firstDelay, // time before another man may come through
@@ -63,6 +87,7 @@ export async function createWaves(scene, breach) {
       waves.nextIn = c.firstDelay;
     },
     update(dt, hero, camera) {
+      heroRef = hero;
       sinceShot += dt;
       if (soldiers.some(aiming)) sinceShot = 0;
       if (hero.alive) waves.time += dt;
@@ -101,12 +126,13 @@ export async function createWaves(scene, breach) {
         toSoldier.subVectors(s.position, camera.position).normalize();
         s.inView = toSoldier.dot(forward) > 0.55;
       }
-      // Keep them from standing inside one another.
-      for (let i = 0; i < soldiers.length; i++) {
-        const a = soldiers[i];
+      // Keep them from standing inside one another (militia included).
+      const everyone = waves.friends.length ? [...soldiers, ...waves.friends] : soldiers;
+      for (let i = 0; i < everyone.length; i++) {
+        const a = everyone[i];
         if (!a.active || !a.alive || a.state === 'lunge') continue;
-        for (let j = i + 1; j < soldiers.length; j++) {
-          const b = soldiers[j];
+        for (let j = i + 1; j < everyone.length; j++) {
+          const b = everyone[j];
           if (!b.active || !b.alive || b.state === 'lunge') continue;
           const dx = b.position.x - a.position.x;
           const dz = b.position.z - a.position.z;

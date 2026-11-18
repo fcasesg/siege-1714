@@ -27,6 +27,7 @@ export async function createHero(scene) {
   let dodgeRest = 0; // time left before he can roll again
 
   // Push the hero back out of anything solid: walls (boxes) and soldiers (circles).
+  let friends = []; // the militia: he cannot walk through them, nor cut them
   function resolveCollisions(colliders, enemies) {
     const r = config.hero.radius;
     for (const box of colliders) {
@@ -49,7 +50,7 @@ export async function createHero(scene) {
         hero.position.z += exit[2] * (exit[0] + r);
       }
     }
-    for (const e of enemies) {
+    for (const e of friends.length ? [...enemies, ...friends] : enemies) {
       if (!e.alive) continue;
       const ox = hero.position.x - e.position.x;
       const oz = hero.position.z - e.position.z;
@@ -295,7 +296,8 @@ export async function createHero(scene) {
     leftSickle,
     attacking: () => attack !== null || heavy !== null,
     dodging: () => dodge !== null,
-    update(dt, input, cameraYaw, colliders = [], enemies = []) {
+    update(dt, input, cameraYaw, colliders = [], enemies = [], allies = []) {
+      friends = allies;
       hero.step(dt, input, cameraYaw, colliders, enemies);
       contactShadow.update();
     },

@@ -1,0 +1,97 @@
+import * as THREE from 'three';
+import { config } from './config.js';
+import { createSoldier } from './soldier.js';
+
+// The Coronela: the city's guild militia, fighting beside the hero. A few men hold
+// posts behind the cover in the square (the barricade, the gabions by the cannon),
+// shoot at the Bourbons coming through the breach and meet them with the bayonet.
+// When one falls, another runs up from the street behind, though more slowly as
+// the assault goes on: in the end the militia cannot hold, and the square is lost.
+export async function createAllies(scene, enemies) {
+  const c = config.allies;
+  const soldiers = [];
+  for (let i = 0; i < c.posts.length + 3; i++) soldiers.push(await createSoldier(scene, { side: 'coronela' }));
+
+  let sinceShot = 10;
+  const squad = {
+    get soldiers() {
+      return [...soldiers, ...enemies];
+    },
+    mayStrike: () => true,
+    mayShoot: () => true, // militia fire at will (a man told to wait would charge instead)
+    aimError: () => c.aim,
+    trespass: () => false,
+  };
+
+  // Which post each man holds, and when each empty post is filled again.
+  const holder = c.posts.map(() => null);
+  const refillIn = c.posts.map(() => 0);
+  const fromStreet = new THREE.Vector3(...c.from);
+
+  for (const s of soldiers) {
+    s.squad = squad;
+    // He fights the nearest Bourbon close enough to his post; otherwise he has no foe and holds it.
+    s.chooseFoe = () => {
+      let best = null;
+      let bestD = Infinity;
+      for (const e of enemies) {
+        if (!e.active || !e.alive) continue;
+        if (s.post && Math.hypot(e.position.x - s.post.x, e.position.z - s.post.z) > c.leash) continue;
+        const d = Math.hypot(e.position.x - s.position.x, e.position.z - s.position.z);
+        if (d < bestD) {
+          best = e;
+          bestD = d;
+        }
+      }
+      return best;
+    };
+  }
+
+  function send(postIndex, start) {
+    const s = soldiers.find((x) => !x.active);
+    if (!s) return;
+    const [x, z] = c.posts[postIndex];
+    s.spawn(start, [new THREE.Vector3(x, 0, z)]);
+    s.post = new THREE.Vector3(x, 0, z);
+    s.postFacing = Math.PI; // facing the breach
+    s.facing = Math.PI;
+    s.group.rotation.y = Math.PI;
+    holder[postIndex] = s;
+  }
+
+  const allies = {
+    soldiers,
+    // Fresh men at every post at the start of a stand.
+    restart() {
+      for (const s of soldiers) s.remove();
+      for (let i = 0; i < c.posts.length; i++) {
+        refillIn[i] = 0;
+        holder[i] = null;
+        const [x, z] = c.posts[i];
+        send(i, new THREE.Vector3(x, 0, z));
+      }
+    },
+    update(dt, time, hero, colliders) {
+      sinceShot += dt;
+      if (soldiers.some((s) => s.active && s.alive && s.state === 'aim')) sinceShot = 0;
+      for (let i = 0; i < c.posts.length; i++) {
+        const s = holder[i];
+        if (s && s.active && s.alive) continue;
+        // Nobody holds this post: after a while another man comes up from the street.
+        if (s) {
+          holder[i] = null;
+          const k = Math.min(1, time / c.slowestBy);
+          refillIn[i] = c.reinforce[0] + (c.reinforce[1] - c.reinforce[0]) * k;
+        }
+        refillIn[i] -= dt;
+        if (refillIn[i] <= 0 && hero.alive) send(i, fromStreet.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, 0)));
+      }
+      // Bodies are cleared after a while.
+      for (const s of soldiers) {
+        if (s.active && !s.alive && s.deadFor > c.bodies) s.remove();
+      }
+      for (const s of soldiers) s.update(dt, hero, colliders);
+    },
+  };
+  return allies;
+}

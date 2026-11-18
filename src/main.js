@@ -8,6 +8,7 @@ import { createWaves } from './waves.js';
 import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { createBombardment } from './bombard.js';
+import { createAllies } from './allies.js';
 import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -26,12 +27,17 @@ hero.position.copy(arena.heroStart);
 // The soldiers, who keep coming through the breach.
 const waves = await createWaves(scene, arena.breach);
 const enemies = waves.soldiers;
+// The Coronela militia, on the hero's side.
+const allies = await createAllies(scene, enemies);
+waves.friends = allies.soldiers;
+allies.restart();
+const everyone = [...enemies, ...allies.soldiers]; // all who can be caught by a cannonball
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
 const blood = createBlood(scene);
 const gunfire = createGunfire(scene);
-for (const e of [...enemies, ...waves.sentries]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
+for (const e of [...enemies, ...waves.sentries, ...allies.soldiers]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
 createPanel(config);
 // The besiegers' guns, firing into the square.
 const bombard = createBombardment(scene, {
@@ -158,6 +164,7 @@ window.addEventListener('mousedown', skipIntro);
 function restart() {
   hero.reset(arena.heroStart);
   waves.restart();
+  allies.restart();
   bombard.reset();
   recentKills = [];
   startIntro();
@@ -293,8 +300,9 @@ function step() {
   hitStop -= dt;
   if (intro.t >= 0) {
     // The opening plays: nobody fights yet.
-    hero.update(dt, stillInput, rig.yaw, arena.colliders, enemies);
+    hero.update(dt, stillInput, rig.yaw, arena.colliders, enemies, allies.soldiers);
     for (const e of waves.sentries) e.update(dt, hero, arena.colliders);
+    allies.update(dt, 0, hero, arena.colliders);
     bombard.update(dt, 0, hero, enemies, onImpact, false);
     updateIntro(dt);
     input.endFrame();
@@ -302,11 +310,12 @@ function step() {
     renderer.render(scene, rig.camera);
     return;
   }
-  hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
+  hero.update(fightDt, input, rig.yaw, arena.colliders, enemies, allies.soldiers);
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
-  bombard.update(fightDt, waves.time, hero, enemies, onImpact);
+  allies.update(fightDt, waves.time, hero, arena.colliders);
+  bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   updateFury();
   updateHud(dt);
   blood.update(dt);
@@ -329,4 +338,4 @@ startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies };
