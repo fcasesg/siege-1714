@@ -9,6 +9,7 @@ const FILES = {
   roof: 'clay_roof_tiles_02',
   wood: 'wood_planks_dirt',
   rubble: 'defense_wall',
+  mud: 'brown_mud_rocks_01', // the trampled ground outside the wall
 };
 
 export async function loadSurfaces() {

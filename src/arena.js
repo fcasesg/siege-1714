@@ -326,15 +326,31 @@ export async function createArena(scene) {
     }
   }
 
-  // Beyond the wall: trampled earth, and the besiegers' battery facing the breach.
-  const earth = new THREE.Mesh(
-    new THREE.PlaneGeometry(120, 50),
-    surfaceMaterial(surf.rubble, { color: 0x6d5a44, relief: 1.6, repeat: [30, 12] }),
-  );
-  earth.rotation.x = -Math.PI / 2;
-  earth.position.set(0, 0.015, wallZ - 2.5 - 25);
-  earth.receiveShadow = true;
-  scene.add(earth);
+  // Beyond the wall: trampled, churned mud, and the besiegers' battery facing the breach.
+  // Nearly flat close to the wall, where men walk; further out the plain rolls gently
+  // and rises, so it does not end in a hard flat line against the sky.
+  {
+    const width = 220;
+    const depth = 140;
+    const geometry = new THREE.PlaneGeometry(width, depth, 110, 70);
+    geometry.rotateX(-Math.PI / 2);
+    const startZ = wallZ - a.wallThickness / 2 + 0.6; // the mud begins at the foot of the wall
+    geometry.translate(0, 0, startZ - depth / 2);
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      const out = startZ - z; // metres out from the wall
+      const swell = Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09) + 0.6 * Math.sin(x * 0.27 - z * 0.19) + 0.35 * Math.sin(x * 0.63 + z * 0.51);
+      const near = Math.min(1, Math.max(0, (out - 22) / 25)); // flat out to the battery and the soldiers' start, then the ground may rise
+      const far = Math.max(0, (out - 40) / 60); // the far plain lifts towards the horizon
+      p.setY(i, 0.02 + (0.12 + 0.55 * near) * (swell + 1.9) * near + far * far * 9);
+    }
+    geometry.computeVertexNormals();
+    const earth = new THREE.Mesh(geometry, surfaceMaterial(surf.mud, { color: 0x9a8a76, relief: 1.5, repeat: [width / 4, depth / 4] }));
+    earth.receiveShadow = true;
+    scene.add(earth);
+  }
   for (const x of [-9.5, -5.6, 5.6, 9.5]) placeModel('gabions', x, wallZ - 17, 3.4, { solid: false, turn: (rand() - 0.5) * 0.2 });
   for (const x of [-7.5, 7.5]) placeModel('cannon', x, wallZ - 19.5, 2.8, { solid: false, turn: Math.PI / 2 }); // muzzles towards the city
 

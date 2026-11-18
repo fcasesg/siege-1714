@@ -14,6 +14,7 @@ All from Poly Haven (https://polyhaven.com), licence CC0 (free for any use, no c
 | Roofs | clay_roof_tiles_02 |
 | Doors, shutters, barricade, timber | wood_planks_dirt |
 | Rubble | defense_wall |
+| Mud outside the wall | brown_mud_rocks_01 |
 
 ## Characters
 
