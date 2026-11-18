@@ -3,6 +3,7 @@
 export const config = {
   render: {
     maxPixelRatio: 1.5, // caps sharpness on high-resolution screens to keep the frame rate up
+    minPixelRatio: 1, // the softest the picture may go when the frame rate drops (1 = one pixel per screen point)
   },
   world: {
     fogColor: 0x141b26, // cold pre-dawn blue-black
@@ -13,7 +14,7 @@ export const config = {
     width: 26, // open ground between the two rows of houses
     depth: 40, // from the city wall back to the barricade
     breachWidth: 9, // from standing wall to standing wall across the breach
-    breachPath: 3.6, // the clear ground left between the two heaps of fallen stone: the way in
+    breachPath: 2.4, // the clear ground left between the two heaps of fallen stone: the way in
     wallHeight: 10,
     wallThickness: 3.5,
     houseHeight: 13, // how tall the house models stand, in metres
@@ -150,8 +151,8 @@ export const config = {
     turnStart: 0.7, // he only turns once the hero is this far off his front (about 40 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
-    walkSpeed: 3.2, // how fast he advances on the hero, in metres per second
-    enterSpeed: 5.2, // how fast he runs in through the breach
+    walkSpeed: 4.0, // how fast he runs at the hero, in metres per second
+    enterSpeed: 4.8, // how fast he runs in through the breach
     backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance

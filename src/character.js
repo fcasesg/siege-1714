@@ -7,14 +7,17 @@ import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 const loader = new GLTFLoader();
 const files = new Map(); // each character file is read and prepared once, however many copies are made
 
-export async function loadCharacter(url) {
+// castShadow: whether the body throws a real shadow from the dawn light. Only the hero
+// does; drawing every soldier into the shadow map again each frame costs too much,
+// and their soft contact shadows on the ground are enough.
+export async function loadCharacter(url, { castShadow = true } = {}) {
   if (!files.has(url)) files.set(url, loader.loadAsync(url).then(prepare));
   const { gltf, turns } = await files.get(url);
   // Every character gets its own copy of the body and skeleton; the heavy data is shared.
   const model = cloneSkinned(gltf.scene);
   model.traverse((o) => {
     if (!o.isMesh) return;
-    o.castShadow = true;
+    o.castShadow = castShadow;
     o.receiveShadow = true;
     o.frustumCulled = false; // the body moves away from its resting box when animated
   });
@@ -100,6 +103,28 @@ function makeCharacter(gltf, turns, model) {
     return key;
   }
 
+  // A new animation made of two others: the legs (and hips) of one, the body and
+  // arms of the other, stretched to the same length so the two keep time.
+  // E.g. a real running stride with the arms still holding a musket levelled.
+  function combine(key, legsFrom, armsFrom) {
+    if (actions[key]) return key;
+    const legs = gltf.animations.find((clip) => clip.name === legsFrom);
+    const arms = gltf.animations.find((clip) => clip.name === armsFrom);
+    if (!legs || !arms) return null;
+    const isLeg = (track) => /(Hips|UpLeg|Leg|Foot|Toe)[^.]*\./.test(track.name);
+    const stretch = legs.duration / arms.duration;
+    const tracks = [
+      ...legs.tracks.filter(isLeg).map((t) => t.clone()),
+      ...arms.tracks.filter((t) => !isLeg(t)).map((t) => {
+        const c = t.clone();
+        c.times = c.times.map((time) => time * stretch);
+        return c;
+      }),
+    ];
+    actions[key] = mixer.clipAction(new THREE.AnimationClip(key, legs.duration, tracks));
+    return key;
+  }
+
   const probe = new THREE.Vector3();
   const restBones = [];
   model.traverse((o) => {
@@ -113,6 +138,7 @@ function makeCharacter(gltf, turns, model) {
     actions,
     names: Object.keys(actions),
     mirrored,
+    combine,
     turns,
     // How far through its turn a turning animation is at a given moment, from 0 to 1.
     turnProgress(name, time) {

@@ -96,6 +96,9 @@ export async function createArena(scene) {
       surfaceMaterial(surf.plaster, { color, relief: 0.8 })),
   };
 
+  // Draws nothing you can see, but still casts a shadow.
+  const shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
   // A mesh added to the scene. `solid` things also block the hero and camera.
   function add(geometry, material, x, y, z, { parent = scene, cast = true, receive = true } = {}) {
     const mesh = new THREE.Mesh(geometry, material);
@@ -159,11 +162,16 @@ export async function createArena(scene) {
     const k = scaleFor(name);
     // Ruined houses have ragged edges that leave a gap beside them, so they overlap more.
     const overlap = DAMAGED.includes(name) ? 1.14 : 1.05;
-    modelCopy(name, (flip * len * overlap) / size.x, k, k, g);
+    const copy = modelCopy(name, (flip * len * overlap) / size.x, k, k, g);
+    // The detailed house throws no shadow itself: drawing all its triangles a second
+    // time for the shadow halved the frame rate. The plain block below casts it instead.
+    copy.traverse((o) => {
+      if (o.isMesh) o.castShadow = false;
+    });
     const h = size.y * k;
     const deep = size.z * k;
-    const body = add(boxGeometry(len, h, deep), mat.dark, 0, h / 2, -deep / 2, { parent: g, cast: false });
-    body.visible = false;
+    // An unseen block: it stops the hero and the camera, and casts the house's shadow.
+    const body = add(boxGeometry(len, h, deep), shadowOnly, 0, h / 2, -deep / 2, { parent: g, receive: false });
     makeSolid(body);
   }
   // Choose houses to fill a stretch of street, then widen or narrow them all

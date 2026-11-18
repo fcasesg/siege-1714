@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadSickle, attachToHand } from './weapons.js';
+import { lineBlocked } from './geometry.js';
 
 // The Segador: the animated character the player controls.
 export async function createHero(scene) {
@@ -94,10 +95,13 @@ export async function createHero(scene) {
     attack = { action, step, queued: false, landed: false };
   }
 
-  function landCut(enemies) {
+  // No blade reaches through a barricade, gabions or a wall.
+  const behindCover = (e, colliders) => lineBlocked(hero.position.x, hero.position.z, e.position.x, e.position.z, colliders);
+
+  function landCut(enemies, colliders) {
     const c = config.combo;
     for (const e of enemies) {
-      if (!e.alive) continue;
+      if (!e.alive || behindCover(e, colliders)) continue;
       const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
       if (d > c.range + e.radius) continue;
       if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
@@ -127,7 +131,7 @@ export async function createHero(scene) {
     }
     if (!attack.landed && t >= cut.hit) {
       attack.landed = true;
-      landCut(enemies);
+      landCut(enemies, colliders);
     }
     if (t >= cut.end || !attack.action.isRunning()) {
       if (attack.queued && attack.step < c.cuts.length - 1) startCut(attack.step + 1);
@@ -171,7 +175,7 @@ export async function createHero(scene) {
       heavy.next++;
       const finisher = heavy.next === c.hits.length;
       for (const e of enemies) {
-        if (!e.alive) continue;
+        if (!e.alive || behindCover(e, colliders)) continue;
         const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
         if (d > c.range + e.radius) continue;
         e.hit(blow.damage, hero.position.x, hero.position.z, finisher ? c.knockback : c.knockback * 0.3);

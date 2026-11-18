@@ -74,7 +74,7 @@ export async function createWaves(scene, breach) {
       if (hero.alive && free && waves.nextIn <= 0 && waves.fighting() < waves.strength()) {
         // He starts out of sight beyond the battery and runs in through the middle of the breach.
         const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
-        const lane = (Math.random() - 0.5) * 1.6;
+        const lane = (Math.random() - 0.5) * config.arena.breachPath * 0.4; // single file through the narrow way
         free.spawn(start, [
           new THREE.Vector3(lane, 0, breach.z - 4),
           new THREE.Vector3(lane, 0, breach.z + 3.5),
@@ -88,8 +88,8 @@ export async function createWaves(scene, breach) {
 
       // Who can the player see? (Roughly: is the soldier in front of the camera.)
       camera.getWorldDirection(forward);
-      for (const s of soldiers) {
-        if (!s.active || !s.alive) continue;
+      for (const s of [...soldiers, ...sentries]) {
+        if (!s.active) continue;
         toSoldier.subVectors(s.position, camera.position).normalize();
         s.inView = toSoldier.dot(forward) > 0.55;
       }

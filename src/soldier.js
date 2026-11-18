@@ -2,11 +2,13 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { loadCharacter, addContactShadow } from './character.js';
 import { loadMusket, holdInBothHands } from './weapons.js';
+import { rayToBox, lineBlocked } from './geometry.js';
 
 // The Bourbon line infantryman (off-white coat, red cuffs, black tricorn).
 // He advances on the hero, stops, draws back and lunges with the bayonet.
 const GUARD = 'Rifle_Turn_Left'; // its first moment is a two-handed low guard
-const ADVANCE = 'Run_and_Shoot'; // running with the musket held in both hands
+const ADVANCE = 'Running_with_musket'; // made at load: legs of Running, arms of Run_and_Shoot
+const RUN_SPEED = 2.8; // metres per second the Running animation's legs cover at normal speed
 const LUNGE = 'Rifle_Charge'; // the bayonet charge
 const AIM = 'Rifle_Aim_Turn_Right'; // its first moment has the musket at the shoulder
 const RELOAD = 'Standing_Reload';
@@ -27,31 +29,16 @@ function pushOut(position, radius, colliders) {
   }
 }
 
-// Where a level line (from x, z in direction dx, dz) enters and leaves a box, as
-// distances along the line; null if it never meets it. `grow` widens the box.
-function rayToBox(x, z, dx, dz, box, grow = 0) {
-  let near = 0;
-  let far = Infinity;
-  for (const [origin, dir, min, max] of [[x, dx, box.minX - grow, box.maxX + grow], [z, dz, box.minZ - grow, box.maxZ + grow]]) {
-    if (Math.abs(dir) < 1e-6) {
-      if (origin < min || origin > max) return null;
-      continue;
-    }
-    const a = (min - origin) / dir;
-    const b = (max - origin) / dir;
-    near = Math.max(near, Math.min(a, b));
-    far = Math.min(far, Math.max(a, b));
-  }
-  return near <= far ? { near, far } : null;
-}
 
 export async function createSoldier(scene) {
   const group = new THREE.Group();
   group.visible = false; // he waits out of sight until a wave sends him in
   scene.add(group);
 
-  const character = await loadCharacter('/assets/models/bourbon_infantryman.glb');
+  const character = await loadCharacter('/assets/models/bourbon_infantryman.glb', { castShadow: false });
   character.model.rotation.y = Math.PI;
+  // A real running stride (Running) with the musket held levelled (Run_and_Shoot's arms).
+  character.combine(ADVANCE, 'Running', 'Run_and_Shoot');
   const materials = [];
   character.model.traverse((o) => {
     if (o.isMesh) materials.push(o.material);
@@ -62,8 +49,12 @@ export async function createSoldier(scene) {
   guard(0);
   character.update(0);
   const musket = await loadMusket();
+  musket.traverse((o) => {
+    if (o.isMesh) o.castShadow = false; // like his body: a contact shadow only
+  });
   holdInBothHands(character, musket);
   const musketRest = musket.position.clone(); // where it sits in his hand when not thrusting
+  let animWait = 0; // animation time saved up while he is updated less often (out of sight)
   let thrust = 0; // how far the musket is pushed forward through his hands right now
   const muzzle = new THREE.Vector3();
 
@@ -193,7 +184,14 @@ export async function createSoldier(scene) {
     },
     step(dt, hero, colliders) {
       const heroPosition = hero.position;
-      character.update(dt);
+      // Animating a body costs time. One the player cannot see, or a body that has lain
+      // still a while, is animated every third frame only, which nobody can tell.
+      animWait += dt;
+      const settled = !soldier.alive && soldier.deadFor > 2.5;
+      if ((soldier.inView && !settled) || animWait > (settled ? 0.5 : 0.045)) {
+        character.update(animWait);
+        animWait = 0;
+      }
       // Slide back quickly instead of jumping, so the shove reads as a push.
       const k = 1 - Math.exp(-18 * dt);
       soldier.position.x += soldier.shove.x * k;
@@ -247,7 +245,9 @@ export async function createSoldier(scene) {
           pushOut(soldier.position, soldier.radius, colliders);
         }
         // The bayonet wounds the hero if he is in front and within reach, unless he is rolling.
-        if (!soldier.struck && distance < c.reach && Math.abs(diff) < c.aim && hero.takeHit) {
+        // No bayonet reaches across a barricade or round a wall.
+        if (!soldier.struck && distance < c.reach && Math.abs(diff) < c.aim && hero.takeHit
+          && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
           soldier.struck = hero.takeHit(c.damage, soldier.position.x, soldier.position.z);
         }
         if (soldier.timer <= 0) {
@@ -373,7 +373,7 @@ export async function createSoldier(scene) {
       const running = () => {
         if (soldier.state !== 'advance') {
           soldier.state = 'advance';
-          character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / 2.1 }); // legs keep time with the ground covered
+          character.play(ADVANCE, { fade: 0.2, speed: c.walkSpeed / RUN_SPEED }); // legs keep time with the ground covered
         }
       };
       // Is there a wall or a house between him and the hero? (Low cover does not count.)
@@ -424,7 +424,7 @@ export async function createSoldier(scene) {
           // He comes in at a full run.
           if (soldier.state !== 'enter') {
             soldier.state = 'enter';
-            character.play(ADVANCE, { fade: 0.2, speed: c.enterSpeed / 2.1 });
+            character.play(ADVANCE, { fade: 0.2, speed: c.enterSpeed / RUN_SPEED });
           }
           run(Math.atan2(-gx, -gz), c.enterSpeed * dt);
           return;
@@ -449,10 +449,14 @@ export async function createSoldier(scene) {
           return;
         }
       }
-      if (heroAlive && distance > c.attackRange) {
-        // Advance on him, musket levelled, going round anything in the way.
+      // Cover between them (the barricade, gabions): the bayonet cannot reach across,
+      // so he keeps coming and goes round it rather than thrusting at the cover.
+      const coverBetween = heroAlive && distance < c.attackRange + 1.5
+        && lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders);
+      if (heroAlive && (distance > c.attackRange || coverBetween)) {
+        // Advance on him at a run, going round anything in the way.
         running();
-        run(want, Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05));
+        run(want, coverBetween ? c.walkSpeed * dt : Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05));
         return;
       }
       if (heroAlive && distance < c.attackRange - 0.8) {

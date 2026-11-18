@@ -68,8 +68,33 @@ function restart() {
   fallenFor = 0;
   fallenEl.style.opacity = 0;
 }
+// Pause: P, or Esc (which also frees the mouse). Everything stops until he resumes.
+const pausedEl = document.getElementById('paused');
+let paused = false;
+function setPaused(on) {
+  paused = on && hero.alive;
+  pausedEl.style.display = paused ? 'flex' : 'none';
+  if (paused && document.pointerLockElement) document.exitPointerLock();
+}
+function resume() {
+  setPaused(false);
+  renderer.domElement.requestPointerLock();
+}
+document.getElementById('resume').addEventListener('click', resume);
+document.getElementById('restart').addEventListener('click', () => {
+  restart();
+  resume();
+});
+// Losing the mouse (Esc) in the middle of a fight pauses it.
+document.addEventListener('pointerlockchange', () => {
+  if (!document.pointerLockElement && hero.alive && waves.time > 0) setPaused(true);
+});
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !hero.alive && fallenFor > 1) restart();
+  if (e.code === 'KeyP' && !e.repeat) {
+    if (paused) resume();
+    else setPaused(true);
+  }
 });
 function updateHud(dt) {
   healthFill.style.width = `${Math.max(0, (hero.health / config.hero.health) * 100)}%`;
@@ -94,6 +119,25 @@ const fpsEl = document.getElementById('fps');
 let frames = 0;
 let fpsTimer = 0;
 
+// Sharpness follows the frame rate: when the game cannot keep up it draws fewer
+// pixels (a slightly softer picture), and sharpens again once there is room.
+const sharpest = Math.min(window.devicePixelRatio, config.render.maxPixelRatio);
+let sharpness = sharpest;
+let slowFor = 0;
+let quickFor = 0;
+function adaptSharpness(fps) {
+  slowFor = fps < 50 ? slowFor + 1 : 0;
+  quickFor = fps > 58 ? quickFor + 1 : 0;
+  let next = sharpness;
+  if (slowFor >= 2) next = Math.max(config.render.minPixelRatio, sharpness - 0.125);
+  if (quickFor >= 6) next = Math.min(sharpest, sharpness + 0.125);
+  if (next === sharpness) return;
+  sharpness = next;
+  slowFor = 0;
+  quickFor = 0;
+  renderer.setPixelRatio(sharpness);
+}
+
 const clock = new THREE.Clock();
 let elapsed = 0;
 function frame() {
@@ -109,6 +153,11 @@ function frame() {
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
+  if (paused) {
+    input.endFrame(); // clicks and keys pressed while paused do not carry into the fight
+    renderer.render(scene, rig.camera);
+    return;
+  }
   elapsed += dt;
   // During a hit freeze the fighters almost stop; the camera and the world carry on.
   const fightDt = hitStop > 0 ? dt * 0.04 : dt;
@@ -128,6 +177,7 @@ function step() {
   frames++;
   fpsTimer += dt;
   if (fpsTimer >= 0.5) {
+    adaptSharpness(frames / fpsTimer);
     fpsEl.textContent = `${Math.round(frames / fpsTimer)} fps`;
     frames = 0;
     fpsTimer = 0;
@@ -136,4 +186,4 @@ function step() {
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused };
