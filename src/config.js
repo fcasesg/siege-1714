@@ -20,6 +20,7 @@ export const config = {
     wallHeight: 10,
     wallThickness: 3.5,
     houseHeight: 13, // how tall the house models stand, in metres
+    churchSize: 60, // Santa Maria del Mar's longest side, in metres
     skyLight: 2.6, // soft cold light from everywhere
     dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },

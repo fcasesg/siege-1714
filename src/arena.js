@@ -30,7 +30,7 @@ export async function createArena(scene) {
   const DAMAGED = ['house_damaged_a'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
-  const PROPS = ['tower_sant_joan_ruin', 'wall_broken_end', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
+  const PROPS = ['santa_maria_del_mar', 'wall_broken_end', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
   await Promise.all([...HOUSES, ...DAMAGED, ...WALLS, ...PROPS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
     models[name] = await loadModel(name);
   }));
@@ -313,19 +313,13 @@ export async function createArena(scene) {
   placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
   placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: -Math.PI / 2 }); // muzzle towards the breach
 
-  // Santa Maria del Mar on the skyline to the south-west: a high plain nave
-  // between two slender eight-sided towers, shaped after the museum model.
+  // Santa Maria del Mar on the skyline to the south-west, behind the houses: the owner's
+  // model, its front turned towards the square. Far off and seen above the roofs only.
   {
-    const towerMat = surfaceMaterial(surf.wall, { color: 0xcabca0, repeat: [5, 12] });
-    const g = placed(-34, 44, 0.5);
-    add(boxGeometry(16, 27, 40, 5), mat.wall, 0, 13.5, -22, { parent: g });
-    for (const side of [-1, 1]) {
-      octagon(g, 2.1, 40, side * 9.5, 20, 0, towerMat);
-      octagon(g, 2.3, 0.5, side * 9.5, 40.2, 0, towerMat);
-      octagon(g, 1.6, 7, side * 9.5, 44, 0, towerMat);
-      octagon(g, 1.8, 0.4, side * 9.5, 47.6, 0, towerMat);
-      octagon(g, 1.1, 3, side * 9.5, 49.3, 0, towerMat);
-    }
+    const church = placeModel('santa_maria_del_mar', -30, 46, config.arena.churchSize, { turn: Math.PI + 0.5, solid: false });
+    church.traverse((o) => {
+      if (o.isMesh) o.castShadow = false;
+    });
   }
 
   // Beyond the wall: trampled, churned mud, and the besiegers' battery facing the breach.
