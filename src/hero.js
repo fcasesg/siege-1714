@@ -97,7 +97,8 @@ export async function createHero(scene) {
   }
 
   // In Fury he is faster and his blows land harder.
-  const boost = () => (hero.fury > 0 ? config.fury.speed : 1);
+  // Battle-hardened (the quatre barres) makes him faster too.
+  const boost = () => (hero.fury > 0 ? config.fury.speed : 1) * (hero.hardened || 1);
   const might = () => (hero.fury > 0 ? config.fury.damage : 1);
 
   // No blade reaches through a barricade, gabions or a wall.

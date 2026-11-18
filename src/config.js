@@ -163,10 +163,6 @@ export const config = {
       aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
   },
-  // Gifts of the siege: every so often the player picks one of three upgrades.
-  perks: {
-    every: 60, // seconds of fighting between choices
-  },
   // The volley line: now and then a file of Bourbons forms a line across the square and
   // fires together on the word of command. Crouch behind cover, roll, or get out of the way.
   volley: {
@@ -219,6 +215,14 @@ export const config = {
     aimAtHero: 0.5, // share of shots that fall near the hero
     nearHero: 5, // how far from him those can land
     solidStone: 0.12, // a fallen stone this big (half its width, in metres) or more is solid: you go round or over it, not through
+  },
+  // Battle-hardened: the quatre barres. Each bar is won by kills and makes him faster
+  // in everything; a bar is lost each time he is badly hurt.
+  hardened: {
+    killsPerBar: 25, // kills by the hero to win the next bar
+    speedPerBar: 0.08, // how much faster each bar makes him (8%)
+    loseBelow: 1 / 3, // a bar is lost when his health falls below this share...
+    rearmAbove: 2 / 3, // ...and can only be lost again once he has healed above this share
   },
   // Fury: cut men down fast enough and for a few seconds he is faster and hits harder.
   fury: {

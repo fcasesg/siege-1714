@@ -9,7 +9,6 @@ import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { createBombardment } from './bombard.js';
 import { createAllies } from './allies.js';
-import { createPerks } from './perks.js';
 import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -48,10 +47,22 @@ const bombard = createBombardment(scene, {
 }, arena.colliders);
 const onImpact = (x, z, distance) => rig.shake(Math.max(0.04, 0.45 - distance * 0.025));
 
-// Fury: kills come close together, he is lifted for a few seconds.
+// Words shown large for a moment: commands shouted across the square, Fury, the quatre barres.
+const callEl = document.getElementById('call');
+let callFor = 0;
+function showCall(text) {
+  callEl.textContent = text;
+  callFor = 1.6;
+}
+
+// Fury: kills come close together, he is lifted for a few seconds. Shown by the yellow
+// bar above his health: it fills with the kill streak and drains while Fury lasts.
 const furyEl = document.getElementById('fury');
 const furyFill = document.getElementById('furybar').appendChild(document.createElement('i'));
 let recentKills = []; // when his recent kills happened
+// Battle-hardened: the quatre barres beside the bars.
+const hard = { bars: 0, kills: 0, armed: true };
+const senyeraBars = [...document.querySelectorAll('#senyera i')];
 function countKill() {
   const f = config.fury;
   const now = waves.time;
@@ -60,16 +71,33 @@ function countKill() {
   if (hero.fury === 0 && recentKills.length >= f.kills) {
     hero.fury = f.lasts;
     recentKills = [];
+    showCall('Fúria!');
+  }
+  if (hard.bars < 4 && ++hard.kills >= config.hardened.killsPerBar) {
+    hard.kills = 0;
+    hard.bars++;
+    showCall(hard.bars === 4 ? 'Les quatre barres!' : 'Una barra més');
   }
 }
 function updateFury() {
   const f = config.fury;
   recentKills = recentKills.filter((t) => waves.time - t < f.within);
-  // The bar fills with the kill streak, and drains while Fury lasts.
   const fill = hero.fury > 0 ? hero.fury / f.lasts : recentKills.length / f.kills;
   furyFill.style.width = `${Math.min(1, fill) * 100}%`;
-  furyFill.style.background = hero.fury > 0 ? '#e0c890' : '#8a7c62';
+  furyFill.style.background = hero.fury > 0 ? '#f0cc3a' : '#8f7a2c';
   furyEl.style.opacity = hero.fury > 0 ? 1 : 0;
+  // Badly hurt: a bar is lost (once, until he has healed well again).
+  const h = config.hardened;
+  const share = hero.health / config.hero.health;
+  if (hero.alive && hard.armed && hard.bars > 0 && share < h.loseBelow) {
+    hard.bars--;
+    hard.kills = 0;
+    hard.armed = false;
+    showCall('Has perdut una barra');
+  }
+  if (!hard.armed && share > h.rearmAbove) hard.armed = true;
+  hero.hardened = 1 + hard.bars * h.speedPerBar;
+  senyeraBars.forEach((el, i) => el.classList.toggle('on', i < hard.bars));
 }
 
 // What happens the instant a cut lands: freeze, shake, blood.
@@ -104,13 +132,7 @@ hero.onHurt = (fromX, fromZ) => {
   const d = Math.hypot(dx, dz) || 1;
   blood.burst(hero.position.x, 1.15, hero.position.z, dx / d, dz / d, config.feel.blood * 2);
 };
-// Words of command shouted across the square, shown large for a moment.
-const callEl = document.getElementById('call');
-let callFor = 0;
-waves.onCall = (text) => {
-  callEl.textContent = text;
-  callFor = 1.6;
-};
+waves.onCall = showCall; // words of command from the volley line
 // The tally, top of the screen: how many have fallen to him and how long he has held.
 const waveEl = document.getElementById('wave');
 // The opening: a fixed shot of the Segador facing the wall; the mine goes off, the
@@ -170,21 +192,17 @@ window.addEventListener('keydown', skipIntro);
 window.addEventListener('mousedown', skipIntro);
 
 function restart() {
-  perks.reset(); // first, so the hero comes back with his plain strength
   hero.reset(arena.heroStart);
   waves.restart();
   allies.restart(waves.strength());
   bombard.reset();
   recentKills = [];
+  Object.assign(hard, { bars: 0, kills: 0, armed: true });
   startIntro();
   fallenFor = 0;
   scored = false;
   fallenEl.style.opacity = 0;
 }
-// Gifts of the siege: a choice of upgrades every minute.
-const perks = createPerks({ hero });
-const backToFight = () => renderer.domElement.requestPointerLock();
-
 // Pause: P, or Esc (which also frees the mouse). Everything stops until he resumes.
 const pausedEl = document.getElementById('paused');
 let paused = false;
@@ -204,7 +222,7 @@ document.getElementById('restart').addEventListener('click', () => {
 });
 // Losing the mouse (Esc) in the middle of a fight pauses it.
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && hero.alive && waves.time > 0 && !perks.choosing()) setPaused(true);
+  if (!document.pointerLockElement && hero.alive && waves.time > 0) setPaused(true);
 });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !hero.alive && fallenFor > 1) restart();
@@ -304,7 +322,7 @@ function frame() {
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
-  if (paused || perks.choosing()) {
+  if (paused) {
     input.endFrame(); // clicks and keys pressed while paused do not carry into the fight
     renderer.render(scene, rig.camera);
     return;
@@ -332,7 +350,6 @@ function step() {
   allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   updateFury();
-  perks.update(fightDt, backToFight);
   updateHud(dt);
   blood.update(dt);
   gunfire.update(dt);

@@ -18,16 +18,22 @@
         font: 14px/1.4 Georgia, serif; color: #d8d2c4; opacity: 0.8;
         pointer-events: none;
       }
-      #health {
-        position: fixed; left: 24px; bottom: 22px; width: 240px; height: 10px; pointer-events: none;
-        background: rgba(0, 0, 0, 0.5); border: 1px solid rgba(0, 0, 0, 0.7); box-shadow: 0 0 0 1px rgba(216, 210, 196, 0.25);
+      /* Bottom left, the colours of the senyera: yellow Fury over red health, and beside
+         them the quatre barres, each red bar won by fighting and lost when badly hurt. */
+      #bars { position: fixed; left: 24px; bottom: 22px; width: 280px; pointer-events: none; }
+      #furybar, #health { background: rgba(0, 0, 0, 0.55); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7); }
+      #furybar { height: 8px; }
+      #health { height: 12px; }
+      #furybar i, #health i { display: block; height: 100%; width: 0; }
+      #furybar i { background: #8f7a2c; transition: width 0.2s, background 0.3s; }
+      #health i { background: #a3201a; transition: width 0.15s; }
+      #senyera {
+        position: fixed; left: 316px; bottom: 21px; width: 30px; height: 21px; pointer-events: none;
+        background: #e0b832; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
+        display: flex; flex-direction: column; justify-content: space-evenly;
       }
-      #health i { display: block; height: 100%; background: #9c1f16; transition: width 0.15s; }
-      #furybar {
-        position: fixed; left: 24px; bottom: 12px; width: 240px; height: 4px; pointer-events: none;
-        background: rgba(0, 0, 0, 0.45);
-      }
-      #furybar i { display: block; height: 100%; width: 0; background: #c9b48a; transition: width 0.2s; }
+      #senyera i { display: block; height: 2.6px; background: rgba(120, 30, 20, 0.22); transition: background 0.4s; }
+      #senyera i.on { background: #b3241a; }
       #fury {
         position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.4s;
         background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0) 50%, rgba(0, 0, 0, 0.75) 100%);
@@ -61,33 +67,18 @@
       }
       #paused button:hover { border-color: rgba(216, 210, 196, 0.8); }
       #paused small { font-size: 14px; opacity: 0.7; }
-      #perks {
-        position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
-        background: rgba(5, 7, 11, 0.6); font: 22px/1.4 Georgia, serif; color: #d8d2c4; text-shadow: 0 2px 8px #000;
-      }
-      #perks p { margin: 0; font-style: italic; }
-      #perks small { font-size: 14px; opacity: 0.7; }
-      #perks .cards { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; padding: 0 16px; }
-      #perks button {
-        width: 220px; min-height: 150px; padding: 16px; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 8px;
-        font: 15px/1.45 Georgia, serif; color: #d8d2c4; background: rgba(0, 0, 0, 0.6); border: 1px solid rgba(216, 210, 196, 0.3);
-      }
-      #perks button:hover { border-color: rgba(216, 210, 196, 0.85); }
-      #perks button b { font-size: 13px; opacity: 0.6; }
-      #perks button strong { font-size: 18px; font-weight: normal; color: #e9dcc0; }
     </style>
   </head>
   <body>
     <div id="fps">-- fps</div>
     <div id="wound"></div>
     <div id="fury"></div>
-    <div id="health"></div>
-    <div id="furybar"></div>
+    <div id="bars"><div id="furybar"></div><div id="health"></div></div>
+    <div id="senyera"><i></i><i></i><i></i><i></i></div>
     <div id="wave"></div>
     <div id="call"></div>
     <div id="fallen">You have fallen<span id="score"></span><small>Press R to stand again</small></div>
     <div id="paused">Paused<button id="resume">Resume</button><button id="restart">Start again</button><small>P or Esc to pause · the Tuning panel works while paused</small></div>
-    <div id="perks"><p>A moment's breath. Choose one.</p><div class="cards"></div><small>Press 1, 2 or 3, or click</small></div>
     <div id="hint">Click to take control · WASD to move · mouse to look · left click: cut · right click: spin · space: roll · C: crouch · P or Esc: pause</div>
     <script type="module" src="/src/main.js"></script>
   </body>
