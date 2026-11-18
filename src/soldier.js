@@ -291,7 +291,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
         group.rotation.y = soldier.facing;
       };
       // Soldiers the player cannot see take much longer between attacks.
-      soldier.rest = Math.max(0, soldier.rest - dt * (soldier.inView ? 1 : 0.3));
+      soldier.rest = Math.max(0, soldier.rest - dt * (soldier.inView ? 1 : 0.6));
       soldier.timer -= dt;
 
       if (soldier.state === 'windup') {

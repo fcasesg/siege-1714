@@ -137,16 +137,16 @@ export const config = {
     first: 3, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 5], [45, 10], [90, 16], [150, 24], [240, 32], [360, 40]],
+    growth: [[0, 8], [30, 14], [75, 20], [120, 28], [200, 36], [300, 40]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
-    backFrom: 150,
+    backFrom: 120,
     backShare: 0.35, // share of new men who come from behind, once they do
     firstDelay: 1, // seconds before the first men come in
-    spacing: 1.2, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
+    spacing: 0.6, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
-    strikers: 2, // how many may be thrusting at the hero at the same moment at the start
-    strikersPer: 4, // one more may strike at once for every this many more soldiers on the field
+    strikers: 3, // how many may be thrusting at the hero at the same moment at the start
+    strikersPer: 3, // one more may strike at once for every this many more soldiers on the field
     shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
@@ -183,7 +183,7 @@ export const config = {
   },
   // The besiegers' guns firing into the square.
   bombard: {
-    firstAfter: 20, // seconds into the assault before the first shot
+    firstAfter: 15, // seconds into the assault before the first shot
     every: [20, 7], // seconds between shots at the start, and at the fastest
     fastestBy: 240, // seconds into the assault when they come fastest
     warning: 1.6, // seconds the falling ball's shadow shows before it lands: the time to get clear
@@ -221,7 +221,7 @@ export const config = {
     aim: 0.45, // half-width of the thrust in radians (about 25 degrees each side)
     damage: 14, // of the hero's 100 health
     recover: 0.8, // seconds he is off balance after a thrust: the moment to hit him
-    rest: [0.5, 1.3], // shortest and longest pause before he attacks again
+    rest: [0.3, 0.9], // shortest and longest pause before he attacks again
     thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
     // His musket shot, used when the hero is too far off to charge.
     shot: {
