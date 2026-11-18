@@ -38,7 +38,7 @@ export async function createWaves(scene, breach) {
     },
     mayStrike: (s) => !atHero(s) || soldiers.filter(striking).length < c.strikers + Math.floor((waves.strength() - c.first) / c.strikersPer),
     mayShoot: (s) => !atHero(s) || (sinceShot > c.shotGap && !soldiers.some(aiming)),
-    aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.strength() - c.first) * c.aimImprove)),
+    aimError: (s) => (s.order ? config.volley.aim : s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.strength() - c.first) * c.aimImprove)),
     trespass: () => trespassing,
   };
   let trespassing = false; // whether the hero has come out past the breach
@@ -47,6 +47,7 @@ export async function createWaves(scene, breach) {
     s.squad = squad;
     // Each fights whoever is nearest: the hero or a militiaman (the hero counts a little nearer).
     s.chooseFoe = (hero) => {
+      if (s.order) return hero.alive ? hero : null; // a man in the volley line aims at the hero only
       let best = hero.alive ? hero : null;
       let bestD = best ? Math.hypot(hero.position.x - s.position.x, hero.position.z - s.position.z) * 0.8 : Infinity;
       for (const f of waves.friends) {
@@ -59,6 +60,70 @@ export async function createWaves(scene, breach) {
       }
       return best;
     };
+  }
+
+  // The volley line: idle, forming (marching to their spots), present (aiming, about to
+  // fire), reloading (between volleys).
+  const volley = { phase: 'idle', next: config.volley.firstAt, men: [], t: 0, fired: 0 };
+  const call = (text) => waves.onCall && waves.onCall(text);
+  function updateVolley(dt, hero) {
+    const v = config.volley;
+    volley.t += dt;
+    const line = volley.men.filter((s) => s.active && s.alive && s.order);
+    const release = () => {
+      for (const s of volley.men) s.order = null;
+      volley.men = [];
+      volley.phase = 'idle';
+      const k = Math.min(1, waves.time / v.fastestBy);
+      volley.next = v.every[0] + (v.every[1] - v.every[0]) * k;
+    };
+    if (volley.phase === 'idle') {
+      volley.next -= dt;
+      const free = soldiers.filter((s) => !s.active);
+      if (volley.next > 0 || !hero.alive || free.length < v.men) return;
+      // A file of men comes in through the breach and spreads into a line across the square.
+      const z = breach.z + v.distance;
+      volley.men = free.slice(0, v.men);
+      volley.men.forEach((s, i) => {
+        const x = (i - (v.men - 1) / 2) * v.spacing;
+        const lane = (Math.random() - 0.5) * config.arena.breachPath * 0.4;
+        s.spawn(new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack + i * 1.2), [
+          new THREE.Vector3(lane, 0, breach.z - 4),
+          new THREE.Vector3(lane, 0, breach.z + 3.5),
+          new THREE.Vector3(x, 0, z),
+        ]);
+        s.counted = false;
+        s.order = { x, z };
+      });
+      volley.phase = 'forming';
+      volley.t = 0;
+      volley.fired = 0;
+      return;
+    }
+    if (!line.length) {
+      release(); // all dead or broken: the line is gone
+      return;
+    }
+    const ready = line.every((s) => s.state === 'aim');
+    if (volley.phase === 'forming' && (ready || volley.t > v.formFor)) {
+      volley.phase = 'present';
+      volley.t = 0;
+      call('¡Apunten!');
+    } else if (volley.phase === 'present' && volley.t >= v.ready) {
+      // Fire! Every man presenting his musket fires within a split second of the others.
+      for (const s of line) if (s.state === 'aim') s.timer = Math.min(s.timer, config.soldier.shot.lockTime + Math.random() * 0.08);
+      call('¡Fuego!');
+      volley.fired++;
+      volley.phase = 'reloading';
+      volley.t = 0;
+    } else if (volley.phase === 'reloading' && volley.t >= v.reloadWait) {
+      if (volley.fired >= v.volleys) release();
+      else if (ready) {
+        volley.phase = 'present';
+        volley.t = 0;
+        call('¡Apunten!');
+      }
+    }
   }
 
   const toSoldier = new THREE.Vector3();
@@ -81,8 +146,12 @@ export async function createWaves(scene, breach) {
       return g[g.length - 1][1];
     },
     fighting: () => soldiers.filter((s) => s.active && s.alive).length,
+    onCall: null, // set by the game: shows a word of command ("Apunten!") on screen
     restart() {
       for (const s of soldiers) s.remove();
+      volley.phase = 'idle';
+      volley.next = config.volley.firstAt;
+      volley.men = [];
       postSentries();
       waves.time = 0;
       waves.kills = 0;
@@ -129,6 +198,8 @@ export async function createWaves(scene, breach) {
         free.counted = false;
         waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
       }
+
+      updateVolley(dt, hero);
 
       trespassing = hero.alive && hero.position.z < breach.z - c.sentries.line;
 

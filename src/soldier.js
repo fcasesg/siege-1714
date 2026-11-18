@@ -173,6 +173,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       soldier.turning = null;
       soldier.deadFor = 0;
       soldier.furyCounted = false;
+      soldier.order = null;
       soldier.route = route.map((p) => p.clone());
       soldier.sentry = sentry;
       soldier.blocked = 0;
@@ -333,7 +334,9 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
             if (!box.low || sheltered) target = null;
           }
           if (target === hero) {
-            if (hero.takeHit) hero.takeHit(shot.damage, soldier.position.x, soldier.position.z);
+            // A militiaman's ball kills a Bourbon outright (30 is a whole soldier's health in hero terms).
+            const damage = soldier.order ? config.volley.damage : soldier.side === 'coronela' ? 30 : shot.damage;
+            if (hero.takeHit) hero.takeHit(damage, soldier.position.x, soldier.position.z);
           } else if (target) target.hit(3, soldier.position.x, soldier.position.z); // a ball takes half a soldier's health
           soldier.state = 'recover';
           soldier.timer = 0.7;
@@ -482,6 +485,30 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
             character.play(ADVANCE, { fade: 0.2, speed: c.enterSpeed / RUN_SPEED });
           }
           run(Math.atan2(-gx, -gz), c.enterSpeed * dt);
+          return;
+        }
+      }
+      // In a volley line: hold the spot, load, present the musket and wait for the word
+      // to fire (given by the director, to the whole line at once). He breaks ranks if
+      // the hero comes at him.
+      if (soldier.order) {
+        if (!heroAlive || distance < c.attackRange + 2) {
+          soldier.order = null;
+        } else {
+          if (!soldier.loaded) {
+            if (soldier.state !== 'reload') {
+              soldier.state = 'reload';
+              character.play(RELOAD, { loop: false, fade: 0.25, speed: c.shot.reloadSpeed });
+            }
+            return;
+          }
+          if (Math.abs(diff) > 0.3) {
+            face(4);
+            return;
+          }
+          soldier.state = 'aim';
+          soldier.timer = 1e9; // until the word is given
+          character.hold(AIM, 0, 0.3);
           return;
         }
       }

@@ -163,6 +163,22 @@ export const config = {
       aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
   },
+  // The volley line: now and then a file of Bourbons forms a line across the square and
+  // fires together on the word of command. Crouch behind cover, roll, or get out of the way.
+  volley: {
+    firstAt: 45, // seconds into the assault before the first line
+    every: [70, 40], // seconds between lines at the start, and at the latest
+    fastestBy: 300, // seconds into the assault when they come most often
+    men: 6, // men in the line
+    spacing: 1.3, // metres between them
+    distance: 9, // how far into the square from the wall the line forms
+    ready: 2.2, // seconds between "Apunten!" (aim) and "Fuego!" (fire): the time to take cover
+    volleys: 2, // volleys before they break ranks and fight as usual
+    reloadWait: 4.6, // seconds between volleys
+    damage: 15, // each ball that hits, of the hero's 100
+    aim: 0.045, // how far each ball may stray, in radians (about half the balls hit a man standing in the open)
+    formFor: 14, // seconds they have to form up before the line fires anyway
+  },
   // The opening: the Segador faces the wall, the mine goes off, the breach is made.
   intro: {
     blastAt: 2.2, // seconds before the mine goes off

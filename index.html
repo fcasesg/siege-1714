@@ -45,6 +45,10 @@
         font: 15px/1.4 Georgia, serif; letter-spacing: 0.06em; color: #d8d2c4; text-shadow: 0 1px 4px #000;
       }
       #fallen small { display: block; font-size: 15px; opacity: 0.8; }
+      #call {
+        position: fixed; left: 0; right: 0; top: 22%; text-align: center; pointer-events: none; opacity: 0;
+        font: italic 34px/1.4 Georgia, serif; color: #e6dccb; text-shadow: 0 2px 10px #000; transition: opacity 0.25s;
+      }
       #score { display: block; font-size: 19px; line-height: 1.6; margin: 6px 0 10px; }
       #score em { display: block; font-style: normal; font-size: 15px; opacity: 0.75; }
       #paused {
@@ -66,6 +70,7 @@
     <div id="health"></div>
     <div id="furybar"></div>
     <div id="wave"></div>
+    <div id="call"></div>
     <div id="fallen">You have fallen<span id="score"></span><small>Press R to stand again</small></div>
     <div id="paused">Paused<button id="resume">Resume</button><button id="restart">Start again</button><small>P or Esc to pause · the Tuning panel works while paused</small></div>
     <div id="hint">Click to take control · WASD to move · mouse to look · left click: cut · right click: spin · space: roll · C: crouch · P or Esc: pause</div>

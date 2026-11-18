@@ -103,6 +103,13 @@ hero.onHurt = (fromX, fromZ) => {
   const d = Math.hypot(dx, dz) || 1;
   blood.burst(hero.position.x, 1.15, hero.position.z, dx / d, dz / d, config.feel.blood * 2);
 };
+// Words of command shouted across the square, shown large for a moment.
+const callEl = document.getElementById('call');
+let callFor = 0;
+waves.onCall = (text) => {
+  callEl.textContent = text;
+  callFor = 1.6;
+};
 // The tally, top of the screen: how many have fallen to him and how long he has held.
 const waveEl = document.getElementById('wave');
 // The opening: a fixed shot of the Segador facing the wall; the mine goes off, the
@@ -229,6 +236,8 @@ function showScore() {
 let scored = false;
 
 function updateHud(dt) {
+  callFor = Math.max(0, callFor - dt);
+  callEl.style.opacity = callFor > 0 ? Math.min(1, callFor * 3) : 0;
   healthFill.style.width = `${Math.max(0, (hero.health / config.hero.health) * 100)}%`;
   const held = Math.floor(waves.time);
   waveEl.textContent = `${waves.kills} fallen · ${Math.floor(held / 60)}:${String(held % 60).padStart(2, '0')}`;
