@@ -30,7 +30,7 @@ export async function createArena(scene) {
   const DAMAGED = ['house_damaged_a'];
   const WALLS = ['wall_intact_a', 'wall_intact_b'];
   const models = {};
-  const PROPS = ['tower_sant_joan_ruin', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
+  const PROPS = ['tower_sant_joan_ruin', 'wall_broken_end', 'rubble_slope', 'barricade', 'gabions', 'cannon'];
   await Promise.all([...HOUSES, ...DAMAGED, ...WALLS, ...PROPS].filter((n) => !BROKEN.includes(n)).map(async (name) => {
     models[name] = await loadModel(name);
   }));
@@ -59,7 +59,7 @@ export async function createArena(scene) {
   // Stand a model on the ground at (x, z), centred on that spot. `size` is how
   // many metres its longest side should be. `mirror` flips it left to right.
   // Solid ones stop the hero (a box round the whole model) and the camera.
-  function placeModel(name, x, z, size, { turn = 0, mirror = false, solid = true, squeeze = 1 } = {}) {
+  function placeModel(name, x, z, size, { turn = 0, mirror = false, solid = true, squeeze = 1, squeezeZ = 1 } = {}) {
     const box = models[name].userData.box;
     const dims = sizeOf(name);
     const k = size / Math.max(dims.x, dims.y, dims.z);
@@ -69,8 +69,9 @@ export async function createArena(scene) {
     scene.add(holder);
     const copy = models[name].clone();
     const kx = (mirror ? -k : k) * squeeze; // squeeze < 1 makes it narrower without making it lower
-    copy.scale.set(kx, k, k);
-    copy.position.set((-(box.max.x + box.min.x) / 2) * kx, -box.min.y * k, (-(box.max.z + box.min.z) / 2) * k);
+    const kz = k * squeezeZ; // squeezeZ < 1 makes it shallower front to back
+    copy.scale.set(kx, k, kz);
+    copy.position.set((-(box.max.x + box.min.x) / 2) * kx, -box.min.y * k, (-(box.max.z + box.min.z) / 2) * kz);
     holder.add(copy);
     holder.updateWorldMatrix(true, true);
     copy.traverse((o) => {
@@ -125,9 +126,10 @@ export async function createArena(scene) {
   // --- The city wall with its breach -------------------------------------
   const wallZ = -a.depth / 2;
   const gap = a.breachWidth / 2;
+  const wallStart = gap + a.brokenEnd; // where the standing wall begins; the crumbled ends fill the rest
   const wallLen = 44;
   for (const side of [-1, 1]) {
-    const cx = side * (gap + wallLen / 2);
+    const cx = side * (wallStart + wallLen / 2);
     // An unseen block does the stopping; the wall you see is two model pieces end to end.
     const block = add(boxGeometry(wallLen, a.wallHeight, a.wallThickness), mat.wall, cx, a.wallHeight / 2, wallZ);
     block.visible = false;
@@ -138,7 +140,7 @@ export async function createArena(scene) {
       const pieceLen = wallLen / 2;
       const k = pieceLen / size.x;
       const holder = new THREE.Group();
-      holder.position.set(side * (gap + pieceLen * (i + 0.5)), 0, wallZ + a.wallThickness / 2);
+      holder.position.set(side * (wallStart + pieceLen * (i + 0.5)), 0, wallZ + a.wallThickness / 2);
       scene.add(holder);
       modelCopy(name, k, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
     }
@@ -260,27 +262,45 @@ export async function createArena(scene) {
   // --- The Bretxa Reial ---------------------------------------------------------
   // The main breach, in the stretch of wall between the Santa Clara and Portal Nou
   // bastions. The bombardment brought down the wall and the tower of Sant Joan.
-  // What is left of the tower of Sant Joan stands at the west edge of the gap,
-  // its collapsed side towards the breach; the same ruin, smaller and turned the
-  // other way, closes the east edge.
-  const ruin = sizeOf('tower_sant_joan_ruin');
+  // A breach is not a clean slot: the wall crumbles down on both sides into heaps
+  // of fallen stone, leaving a V-shaped gap with a narrow way over the rubble.
   const wayThrough = a.breachPath / 2; // half the width of the clear ground between the fallen stone
-  const squeeze = 0.55; // the ruins are narrowed so the two stumps stand close together
-  for (const [side, size] of [[-1, 11], [1, 9.5]]) {
-    // The standing half begins where the wall ends; the fallen half reaches in towards the middle.
-    const wide = size * squeeze;
-    const cx = side * (wayThrough + wide / 2);
-    placeModel('tower_sant_joan_ruin', cx, wallZ, size, { mirror: side < 0, solid: false, squeeze });
-    const deep = (ruin.z / ruin.x) * size;
-    // Both halves block the way: the breach is the narrow gap left between the two heaps.
+  const endWidth = wallStart + 1 - wayThrough; // each crumbled end reaches from the way through to just inside the standing wall
+  const blockEnd = (side, holder) => {
+    // Solid from the way through outwards, as deep as the fallen stone reaches.
+    const b = new THREE.Box3().setFromObject(holder);
+    const deep = Math.min(b.max.z - b.min.z, a.wallThickness + 4);
     colliders.push({
-      minX: Math.min(side * wayThrough, side * (wayThrough + wide)), maxX: Math.max(side * wayThrough, side * (wayThrough + wide)),
+      minX: side < 0 ? -wallStart - 1 : wayThrough, maxX: side < 0 ? -wayThrough : wallStart + 1,
       minZ: wallZ - deep / 2, maxZ: wallZ + deep / 2,
     });
+    holder.traverse((o) => {
+      if (o.isMesh) occluders.push(o);
+    });
+  };
+  // Each side: the wall broken off, stepping down into its own rubble, which
+  // spills into the square. The two sides differ a little so they do not mirror exactly.
+  for (const [side, height, sink] of [[-1, a.brokenEndHeight * 1.1, 1.2], [1, a.brokenEndHeight, 1.5]]) {
+    const dims = sizeOf('wall_broken_end');
+    const k = height / dims.y;
+    const squeeze = endWidth / (dims.x * k);
+    const squeezeZ = (a.wallThickness + 7) / (dims.z * k);
+    const end = placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ + sink, k * Math.max(dims.x, dims.y, dims.z),
+      { mirror: side > 0, solid: false, squeeze, squeezeZ });
+    blockEnd(side, end);
+    // The model is only finished on its front, so a second copy, turned to face out,
+    // gives the outside of the breach its own crumbled face and fallen stone.
+    placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
+      { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ });
   }
-  // More fallen stone outside the wall, where the attackers climb up to the gap.
+  // What is left of the tower of Sant Joan, just inside the west end of the breach.
+  placeModel('tower_sant_joan_ruin', -wallStart - 3.2, wallZ + a.wallThickness / 2 + 2.6, 7, { mirror: true, turn: 0.25 });
+
+  // Fallen stone heaped against the outside of the breach: the slope the attackers
+  // climb to reach the gap. Each heap rises towards the wall, one either side of the way up.
   for (const side of [-1, 1]) {
-    placeModel('rubble_slope', side * 7.5, wallZ - 8, 10, { mirror: side > 0, solid: false });
+    placeModel('rubble_slope', side * (wayThrough + 2.4), wallZ - a.wallThickness / 2 - 3.2, 7.5,
+      { turn: Math.PI + side * 0.12, mirror: side > 0, solid: false });
   }
 
   // A second barricade thrown up inside the square, facing the breach: cover to crouch behind.
@@ -339,7 +359,7 @@ export async function createArena(scene) {
 
   // --- Fires ---------------------------------------------------------------
   const fires = [
-    createFire(scene, new THREE.Vector3(gap + 2.5, 0, wallZ + 7), 1.3, false, rand),
+    createFire(scene, new THREE.Vector3(wallStart + 2, 0, wallZ + 8.5), 1.3, false, rand),
     createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, rand),
   ];
 

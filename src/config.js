@@ -13,8 +13,10 @@ export const config = {
   arena: {
     width: 26, // open ground between the two rows of houses
     depth: 40, // from the city wall back to the barricade
-    breachWidth: 9, // from standing wall to standing wall across the breach
-    breachPath: 2.4, // the clear ground left between the two heaps of fallen stone: the way in
+    breachWidth: 6, // from crumbled end to crumbled end across the breach, at the foot
+    breachPath: 1.8, // the clear ground left between the two heaps of fallen stone: the way in, two men abreast
+    brokenEnd: 3, // how far the crumbled wall ends reach beyond the breach before the standing wall starts
+    brokenEndHeight: 7.5, // the broken wall end stands this high, lower than the wall
     wallHeight: 10,
     wallThickness: 3.5,
     houseHeight: 13, // how tall the house models stand, in metres
@@ -151,8 +153,8 @@ export const config = {
     turnStart: 0.7, // he only turns once the hero is this far off his front (about 40 degrees)
     respawnDelay: 4, // seconds after dying before a fresh one appears
     // His bayonet attack: he closes in, stops, draws back, then lunges.
-    walkSpeed: 4.0, // how fast he runs at the hero, in metres per second
-    enterSpeed: 4.8, // how fast he runs in through the breach
+    walkSpeed: 3.3, // how fast he runs at the hero, in metres per second (the run animation's own pace is 2.8)
+    enterSpeed: 3.7, // how fast he runs in through the breach
     backSpeed: 1.2, // how fast he gives ground when the hero is on top of him
     closest: 1.35, // his lunge stops this far short of the hero
     attackRange: 2.3, // he stops and prepares the thrust at this distance

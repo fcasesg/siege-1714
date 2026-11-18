@@ -103,15 +103,15 @@ function makeCharacter(gltf, turns, model) {
     return key;
   }
 
-  // A new animation made of two others: the legs (and hips) of one, the body and
-  // arms of the other, stretched to the same length so the two keep time.
-  // E.g. a real running stride with the arms still holding a musket levelled.
+  // A new animation made of two others: the body, legs and head of one, the arms
+  // of the other, stretched to the same length so the two keep time.
+  // E.g. a real running stride, head up, with the arms still holding a musket levelled.
   function combine(key, legsFrom, armsFrom) {
     if (actions[key]) return key;
     const legs = gltf.animations.find((clip) => clip.name === legsFrom);
     const arms = gltf.animations.find((clip) => clip.name === armsFrom);
     if (!legs || !arms) return null;
-    const isLeg = (track) => /(Hips|UpLeg|Leg|Foot|Toe)[^.]*\./.test(track.name);
+    const isLeg = (track) => !/(Shoulder|Arm|Hand)[^.]*\./.test(track.name); // everything but the arms
     const stretch = legs.duration / arms.duration;
     const tracks = [
       ...legs.tracks.filter(isLeg).map((t) => t.clone()),
