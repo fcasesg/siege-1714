@@ -163,6 +163,10 @@ export const config = {
       aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
   },
+  // Gifts of the siege: every so often the player picks one of three upgrades.
+  perks: {
+    every: 60, // seconds of fighting between choices
+  },
   // The volley line: now and then a file of Bourbons forms a line across the square and
   // fires together on the word of command. Crouch behind cover, roll, or get out of the way.
   volley: {

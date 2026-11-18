@@ -9,6 +9,7 @@ import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
 import { createBombardment } from './bombard.js';
 import { createAllies } from './allies.js';
+import { createPerks } from './perks.js';
 import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -169,6 +170,7 @@ window.addEventListener('keydown', skipIntro);
 window.addEventListener('mousedown', skipIntro);
 
 function restart() {
+  perks.reset(); // first, so the hero comes back with his plain strength
   hero.reset(arena.heroStart);
   waves.restart();
   allies.restart(waves.strength());
@@ -179,6 +181,10 @@ function restart() {
   scored = false;
   fallenEl.style.opacity = 0;
 }
+// Gifts of the siege: a choice of upgrades every minute.
+const perks = createPerks({ hero });
+const backToFight = () => renderer.domElement.requestPointerLock();
+
 // Pause: P, or Esc (which also frees the mouse). Everything stops until he resumes.
 const pausedEl = document.getElementById('paused');
 let paused = false;
@@ -198,7 +204,7 @@ document.getElementById('restart').addEventListener('click', () => {
 });
 // Losing the mouse (Esc) in the middle of a fight pauses it.
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && hero.alive && waves.time > 0) setPaused(true);
+  if (!document.pointerLockElement && hero.alive && waves.time > 0 && !perks.choosing()) setPaused(true);
 });
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !hero.alive && fallenFor > 1) restart();
@@ -298,7 +304,7 @@ function frame() {
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
-  if (paused) {
+  if (paused || perks.choosing()) {
     input.endFrame(); // clicks and keys pressed while paused do not carry into the fight
     renderer.render(scene, rig.camera);
     return;
@@ -326,6 +332,7 @@ function step() {
   allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   updateFury();
+  perks.update(fightDt, backToFight);
   updateHud(dt);
   blood.update(dt);
   gunfire.update(dt);
