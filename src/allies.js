@@ -10,7 +10,7 @@ import { createSoldier } from './soldier.js';
 export async function createAllies(scene, enemies) {
   const c = config.allies;
   const soldiers = [];
-  for (let i = 0; i < c.posts.length + 3; i++) soldiers.push(await createSoldier(scene, { side: 'coronela' }));
+  for (let i = 0; i < c.posts.length + 3 + config.timbal.help; i++) soldiers.push(await createSoldier(scene, { side: 'coronela' }));
 
   let sinceShot = 10;
   const squad = {
@@ -53,14 +53,26 @@ export async function createAllies(scene, enemies) {
     const [x, z] = c.posts[postIndex];
     s.spawn(start, [new THREE.Vector3(x, 0, z)]);
     s.post = new THREE.Vector3(x, 0, z);
-    s.postFacing = Math.PI; // facing the breach
-    s.facing = Math.PI;
-    s.group.rotation.y = Math.PI;
+    s.postFacing = 0; // facing the wall and the breach (0 faces -z, towards the wall)
+    s.facing = 0;
+    s.group.rotation.y = 0;
     holder[postIndex] = s;
   }
 
   const allies = {
     soldiers,
+    // The timbal's call: a band of men comes running from the street. They hold no post:
+    // they go for the nearest Bourbon anywhere, and fight until they fall.
+    help(count) {
+      for (let n = 0; n < count; n++) {
+        const s = soldiers.find((x) => !x.active);
+        if (!s) return;
+        s.spawn(fromStreet.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, Math.random())));
+        s.post = null;
+        s.facing = 0;
+        s.group.rotation.y = 0;
+      }
+    },
     // How many posts are manned: more as more Bourbons come, though fewer than them.
     wanted: (strength) => Math.min(c.posts.length, c.base + Math.floor(strength * c.ratio)),
     // Fresh men at the first posts at the start of a stand.

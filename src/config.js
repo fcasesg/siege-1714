@@ -138,7 +138,7 @@ export const config = {
     first: 3, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 8], [30, 14], [75, 20], [120, 28], [200, 36], [300, 40]],
+    growth: [[0, 10], [30, 16], [60, 22], [120, 32], [200, 42], [300, 50]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
     backFrom: 120,
@@ -165,17 +165,18 @@ export const config = {
   },
   // Things a fallen Bourbon may leave behind (Catalan folklore): see src/drops.js.
   drops: {
-    chance: 0.15, // share of the hero's kills that leave something
-    lineChance: 0.45, // ...for men of a volley line: worth charging them
+    chance: 0.07, // share of the hero's kills that leave something
+    lineChance: 0.25, // ...for men of a volley line: worth charging them
     weights: { porro: 40, espardenyes: 30, destral: 22, trabuc: 6, timbal: 6 }, // how often each kind, relatively (the trabuc and timbal are rare)
-    most: 4, // the most lying about at once (the oldest goes)
+    most: 2, // the most lying about at once (the oldest goes)
     lasts: 18, // seconds one lies there before it is lost
     reach: 1.1, // how close he must walk to pick it up, in metres
   },
   porro: { heal: 45 }, // a long drink: health back, of 100
   // The timbal (Timbaler del Bruc legend): its roll makes the Bourbons nearby think a whole
   // army is coming, and they run. (The legend is from 1808: alt-history in 1714.)
-  timbal: { radius: 14, lasts: 5 }, // metres around the hero, and seconds they run
+  // It also brings help: a band of militia comes running from the street to fight wherever needed.
+  timbal: { radius: 14, lasts: 5, help: 5 }, // metres around the hero, seconds they run, militiamen who come
   espardenyes: { lasts: 20, speed: 1.35 }, // seconds of light feet, and how much faster at everything
   // The destral (axe): a weapon for a while. One heavy chop per click.
   destral: {
@@ -229,10 +230,11 @@ export const config = {
     models: ['coronela_militiaman', 'coronela_dark_coat'], // the militia's uniforms (files in public/assets/models)
     // Where they stand, [x, z], in the order they are manned: behind the barricade in the
     // square and the gabions by the cannon first, then a second line across the square.
-    posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0],
-      [-9.5, 9], [9.5, 9], [-2, 10], [3, 10.5], [-6, 13], [6.5, 13], [0, 14.5], [-10, 4]],
-    base: 3, // militia at the very start, with no Bourbons yet
-    ratio: 0.25, // then one more for every this many Bourbons on the field (one for every four)
+    posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0], [-7.4, 4.8], [5.6, -1.2],
+      [-9.5, 9], [9.5, 9], [-2, 10], [3, 10.5], [-6, 13], [6.5, 13], [0, 14.5], [-10, 4],
+      [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5]],
+    base: 4, // militia at the very start, with no Bourbons yet
+    ratio: 0.4, // then this many more for each Bourbon on the field (two for every five)
     from: [0, 0, 17.2], // where fresh men come up from, by the street at the back
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
     reinforce: [5, 15], // seconds before a fallen man is replaced, at the start and at the latest

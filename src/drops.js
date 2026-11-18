@@ -25,7 +25,15 @@ async function heldModel(name, length, gripFrom, turn = -Math.PI / 2) {
   m.position.set(-(b.min.x + b.max.x) / 2, -(b.max.y - gripFrom * (b.max.y - b.min.y)), -(b.min.z + b.max.z) / 2);
   return g;
 }
-export const makeDestral = () => heldModel('destral', 0.8, 0.85);
+// The axe file's blade faces the other way from the sickle's edge, so it is turned half
+// round its handle: the cutting edge leads.
+export async function makeDestral() {
+  const axe = await heldModel('destral', 0.8, 0.85);
+  const g = new THREE.Group();
+  g.add(axe);
+  axe.rotation.y = Math.PI;
+  return g;
+}
 // Muzzle up (+y), lock towards +x; held at the wrist of the stock.
 export const makeTrabuc = () => heldModel('trabuc', 0.75, 0.72);
 export async function makePorro() {

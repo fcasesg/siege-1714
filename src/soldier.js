@@ -102,7 +102,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
     foe: null, // whom he is fighting right now (the hero, or a man of the other side)
     chooseFoe: null, // set by whoever commands him: picks his foe each moment (null: he has none)
     post: null, // a spot to hold when he has no foe (militia only)
-    postFacing: Math.PI, // which way to face at his post
+    postFacing: 0, // which way to face at his post (0: towards the wall)
     crouching: false,
     fear: 0, // seconds left running in fear (the timbal)
     feared: new THREE.Vector3(), // what he is running from

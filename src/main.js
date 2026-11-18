@@ -120,6 +120,7 @@ function pickUp(kind, name) {
       e.fear = config.timbal.lasts;
       e.feared.copy(hero.position);
     }
+    allies.help(config.timbal.help); // and the militia come running
     rig.shake(0.08);
   }
   else hero.arm(kind);
