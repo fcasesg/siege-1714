@@ -112,6 +112,16 @@ function pickUp(kind, name) {
   showCall(name);
   if (kind === 'porro') hero.heal(config.porro.heal);
   else if (kind === 'espardenyes') hero.sandals = config.espardenyes.lasts;
+  else if (kind === 'timbal') {
+    // The drum rolls: every Bourbon near enough turns and runs.
+    for (const e of enemies) {
+      if (!e.active || !e.alive) continue;
+      if (Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z) > config.timbal.radius) continue;
+      e.fear = config.timbal.lasts;
+      e.feared.copy(hero.position);
+    }
+    rig.shake(0.08);
+  }
   else hero.arm(kind);
 }
 

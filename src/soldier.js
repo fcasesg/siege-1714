@@ -104,6 +104,8 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
     post: null, // a spot to hold when he has no foe (militia only)
     postFacing: Math.PI, // which way to face at his post
     crouching: false,
+    fear: 0, // seconds left running in fear (the timbal)
+    feared: new THREE.Vector3(), // what he is running from
     radius: config.soldier.radius,
     health: config.soldier.health,
     alive: false,
@@ -173,6 +175,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       soldier.turning = null;
       soldier.deadFor = 0;
       soldier.furyCounted = false;
+      soldier.fear = 0;
       soldier.order = null;
       soldier.wasInLine = false;
       soldier.route = route.map((p) => p.clone());
@@ -424,6 +427,15 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
         return false;
       };
 
+      // Struck with fear (the timbal): he turns and runs from the hero until it passes.
+      if (soldier.fear > 0) {
+        soldier.fear -= dt;
+        soldier.route.length = 0;
+        if (soldier.order) soldier.order = null;
+        running();
+        run(Math.atan2(soldier.position.x - soldier.feared.x, soldier.position.z - soldier.feared.z) + Math.PI, c.enterSpeed * dt);
+        return;
+      }
       // A militiaman with nobody to fight goes back to his post and stands ready there.
       if (!heroAlive && soldier.post) {
         const px = soldier.post.x - soldier.position.x;

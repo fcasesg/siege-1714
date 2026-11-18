@@ -167,12 +167,15 @@ export const config = {
   drops: {
     chance: 0.15, // share of the hero's kills that leave something
     lineChance: 0.45, // ...for men of a volley line: worth charging them
-    weights: { porro: 40, espardenyes: 30, destral: 22, trabuc: 6 }, // how often each kind, relatively (the trabuc is rare)
+    weights: { porro: 40, espardenyes: 30, destral: 22, trabuc: 6, timbal: 6 }, // how often each kind, relatively (the trabuc and timbal are rare)
     most: 4, // the most lying about at once (the oldest goes)
     lasts: 18, // seconds one lies there before it is lost
     reach: 1.1, // how close he must walk to pick it up, in metres
   },
   porro: { heal: 45 }, // a long drink: health back, of 100
+  // The timbal (Timbaler del Bruc legend): its roll makes the Bourbons nearby think a whole
+  // army is coming, and they run. (The legend is from 1808: alt-history in 1714.)
+  timbal: { radius: 14, lasts: 5 }, // metres around the hero, and seconds they run
   espardenyes: { lasts: 20, speed: 1.35 }, // seconds of light feet, and how much faster at everything
   // The destral (axe): a weapon for a while. One heavy chop per click.
   destral: {
