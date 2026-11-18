@@ -23,6 +23,15 @@ export const config = {
     skyLight: 2.6, // soft cold light from everywhere
     dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },
+  // The painted view beyond the wall (assets-src/concepts/panorama.png).
+  panorama: {
+    radius: 115, // how far out the painted screen hangs from the breach, in metres
+    spread: 3.6, // how much of the view it covers, in radians (about 200 degrees)
+    horizonInPicture: 0.355, // where the horizon is in the picture, measured up from the bottom
+    horizonHeight: 6.5, // the height the painted horizon sits at, in metres: a little above the eye, so the painted camp clears the real ground
+    brightness: 0.9, // dims or brightens the picture to sit in the scene's light
+    skyFadeFrom: 0.55, // from this height in the picture upwards, its sky fades into the game's sky
+  },
   fire: {
     color: 0xff9448,
     intensity: 90, // brightness of the firelight

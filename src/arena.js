@@ -343,14 +343,17 @@ export async function createArena(scene) {
       const out = startZ - z; // metres out from the wall
       const swell = Math.sin(x * 0.11 + 1.3) * Math.cos(z * 0.09) + 0.6 * Math.sin(x * 0.27 - z * 0.19) + 0.35 * Math.sin(x * 0.63 + z * 0.51);
       const near = Math.min(1, Math.max(0, (out - 22) / 25)); // flat out to the battery and the soldiers' start, then the ground may rise
-      const far = Math.max(0, (out - 40) / 60); // the far plain lifts towards the horizon
-      p.setY(i, 0.02 + (0.12 + 0.55 * near) * (swell + 1.9) * near + far * far * 9);
+      const far = Math.min(1, Math.max(0, (out - 40) / 60)); // the far plain swells a little, then meets the painted horizon
+      p.setY(i, 0.02 + (0.08 + 0.14 * near) * (swell + 1.9) * near + far * 0.4);
     }
     geometry.computeVertexNormals();
     const earth = new THREE.Mesh(geometry, surfaceMaterial(surf.mud, { color: 0x9a8a76, relief: 1.5, repeat: [width / 4, depth / 4] }));
     earth.receiveShadow = true;
     scene.add(earth);
   }
+  // The distant view: the owner's painted panorama of the plain, the Bourbon camp and
+  // the sea, hung on a curved screen far out beyond the wall.
+  await addPanorama(scene, wallZ);
   for (const x of [-9.5, -5.6, 5.6, 9.5]) placeModel('gabions', x, wallZ - 17, 3.4, { solid: false, turn: (rand() - 0.5) * 0.2 });
   for (const x of [-7.5, 7.5]) placeModel('cannon', x, wallZ - 19.5, 2.8, { solid: false, turn: Math.PI / 2 }); // muzzles towards the city
 
@@ -410,7 +413,7 @@ function addSky(scene) {
           float h = clamp(vDir.y, 0.0, 1.0);
           vec3 c = mix(horizon, top, pow(h, 0.45));
           // a faint warm band low in the sky beyond the wall, where the sun will rise
-          float east = clamp(-vDir.z, 0.0, 1.0);
+          float east = clamp(dot(vDir, normalize(vec3(0.75, 0.0, -0.66))), 0.0, 1.0); // towards the sea, as in the panorama
           c += glow * pow(east, 3.0) * pow(1.0 - h, 6.0) * 0.6;
           gl_FragColor = vec4(c, 1.0);
         }`,
@@ -588,4 +591,42 @@ function createFire(scene, position, size, castShadow, rand) {
       geo.attributes.position.needsUpdate = true;
     },
   };
+}
+
+// A painted panorama on the inside of a curved screen, centred on the breach and
+// facing the city: the far plain, the enemy camp, hills and sea. Its lower part is
+// the ground and stays solid; its sky fades out into the game's own sky.
+async function addPanorama(scene, wallZ) {
+  const c = config.panorama;
+  const texture = await new THREE.TextureLoader().loadAsync('/assets/textures/panorama.jpg');
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  const arc = c.spread * c.radius; // the picture's width laid round the curve
+  const height = arc * (texture.image.height / texture.image.width); // keeps the picture's proportions
+  // Theta 0 points along +z; centre the screen on -z, out beyond the wall.
+  const geometry = new THREE.CylinderGeometry(c.radius, c.radius, height, 64, 1, true, Math.PI - c.spread / 2, c.spread);
+  const screen = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    uniforms: { map: { value: texture }, brightness: { value: c.brightness }, fadeFrom: { value: c.skyFadeFrom } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: `
+      uniform sampler2D map; uniform float brightness; uniform float fadeFrom; varying vec2 vUv;
+      void main(){
+        // Seen from inside, the curve runs right to left, so read the picture the other way.
+        vec4 t = texture2D(map, vec2(1.0 - vUv.x, vUv.y));
+        // Fade the sky out above the horizon, and the two ends of the screen out at the sides.
+        float a = 1.0 - smoothstep(fadeFrom, 1.0, vUv.y);
+        float side = min(vUv.x, 1.0 - vUv.x);
+        a *= smoothstep(0.0, 0.06, side);
+        gl_FragColor = vec4(t.rgb * brightness, a);
+        #include <colorspace_fragment>
+      }`,
+  }));
+  // Place the painted horizon at about eye level.
+  screen.position.set(0, c.horizonHeight - c.horizonInPicture * height + height / 2, wallZ);
+  screen.renderOrder = 0;
+  scene.add(screen);
 }
