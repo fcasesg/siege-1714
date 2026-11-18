@@ -264,6 +264,7 @@ export async function createArena(scene) {
   // bastions. The bombardment brought down the wall and the tower of Sant Joan.
   // A breach is not a clean slot: the wall crumbles down on both sides into heaps
   // of fallen stone, leaving a V-shaped gap with a narrow way over the rubble.
+  const ruins = []; // everything the mine leaves behind: shown once the wall has been blown in
   const wayThrough = a.breachPath / 2; // half the width of the clear ground between the fallen stone
   const endWidth = wallStart + 1 - wayThrough; // each crumbled end reaches from the way through to just inside the standing wall
   const blockEnd = (side, holder) => {
@@ -288,19 +289,20 @@ export async function createArena(scene) {
     const end = placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ + sink, k * Math.max(dims.x, dims.y, dims.z),
       { mirror: side > 0, solid: false, squeeze, squeezeZ });
     blockEnd(side, end);
+    ruins.push(end);
     // The model is only finished on its front, so a second copy, turned to face out,
     // gives the outside of the breach its own crumbled face and fallen stone.
-    placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
-      { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ });
+    ruins.push(placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
+      { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ }));
   }
   // What is left of the tower of Sant Joan, just inside the west end of the breach.
-  placeModel('tower_sant_joan_ruin', -wallStart - 3.2, wallZ + a.wallThickness / 2 + 2.6, 7, { mirror: true, turn: 0.25 });
+  ruins.push(placeModel('tower_sant_joan_ruin', -wallStart - 3.2, wallZ + a.wallThickness / 2 + 2.6, 7, { mirror: true, turn: 0.25 }));
 
   // Fallen stone heaped against the outside of the breach: the slope the attackers
   // climb to reach the gap. Each heap rises towards the wall, one either side of the way up.
   for (const side of [-1, 1]) {
-    placeModel('rubble_slope', side * (wayThrough + 2.4), wallZ - a.wallThickness / 2 - 3.2, 7.5,
-      { turn: Math.PI + side * 0.12, mirror: side > 0, solid: false });
+    ruins.push(placeModel('rubble_slope', side * (wayThrough + 2.4), wallZ - a.wallThickness / 2 - 3.2, 7.5,
+      { turn: Math.PI + side * 0.12, mirror: side > 0, solid: false }));
   }
 
   // A second barricade thrown up inside the square, facing the breach: cover to crouch behind.
@@ -382,9 +384,31 @@ export async function createArena(scene) {
     createFire(scene, new THREE.Vector3(-a.width / 2 + 2.6, 0, wallZ + 13), 0.9, false, rand),
   ];
 
+  // The wall as it stood before the mine went off: an unbroken stretch across the gap,
+  // shown only for the opening moments.
+  const intact = new THREE.Group();
+  {
+    const span = 2 * (wallStart + 1);
+    for (let i = 0; i < 2; i++) {
+      const name = WALLS[i];
+      const size = sizeOf(name);
+      const holder = new THREE.Group();
+      holder.position.set((i - 0.5) * (span / 2), 0, wallZ + a.wallThickness / 2);
+      intact.add(holder);
+      modelCopy(name, (span / 2) / size.x, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
+    }
+    intact.visible = false;
+    scene.add(intact);
+  }
+
   return {
     colliders,
     occluders,
+    // Before the mine (false): the wall stands whole. After (true): the breach and its rubble.
+    showBreach(open) {
+      intact.visible = !open;
+      for (const r of ruins) r.visible = open;
+    },
     heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),
     breach: new THREE.Vector3(0, 0, wallZ), // the middle of the way in through the wall
     update(dt, time) {

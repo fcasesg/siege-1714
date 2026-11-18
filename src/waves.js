@@ -9,7 +9,8 @@ export async function createWaves(scene, breach) {
   const c = config.waves;
   const soldiers = [];
   // A few more than can fight at once, so that fresh men can come in while the fallen still lie there.
-  for (let i = 0; i < c.most + 3; i++) soldiers.push(await createSoldier(scene));
+  const most = c.growth[c.growth.length - 1][1];
+  for (let i = 0; i < most + 6; i++) soldiers.push(await createSoldier(scene));
   // The firing line: musketeers who stay outside the wall behind their gabions for the
   // whole fight. They shoot only at a man who comes out past the breach.
   const sentries = [];
@@ -27,7 +28,7 @@ export async function createWaves(scene, breach) {
   let sinceShot = 10;
   const squad = {
     soldiers, // so that a soldier's shot can find the others in its path
-    mayStrike: () => soldiers.filter(striking).length < c.strikers + (waves.strength() >= 6 ? 1 : 0),
+    mayStrike: () => soldiers.filter(striking).length < c.strikers + Math.floor((waves.strength() - c.first) / c.strikersPer),
     mayShoot: () => sinceShot > c.shotGap && !soldiers.some(aiming),
     aimError: (s) => (s.sentry ? c.sentries.aim : Math.max(c.aimBest, c.aimWorst - (waves.strength() - c.first) * c.aimImprove)),
     trespass: () => trespassing,
@@ -45,7 +46,14 @@ export async function createWaves(scene, breach) {
     kills: 0, // soldiers the hero has cut down
     nextIn: c.firstDelay, // time before another man may come through
     // How many soldiers should be on the field at once right now.
-    strength: () => Math.min(c.most, c.first + Math.floor(waves.time / c.another)),
+    strength() {
+      const g = c.growth;
+      const t = waves.time;
+      for (let i = 1; i < g.length; i++) {
+        if (t <= g[i][0]) return Math.floor(g[i - 1][1] + ((t - g[i - 1][0]) / (g[i][0] - g[i - 1][0])) * (g[i][1] - g[i - 1][1]));
+      }
+      return g[g.length - 1][1];
+    },
     fighting: () => soldiers.filter((s) => s.active && s.alive).length,
     restart() {
       for (const s of soldiers) s.remove();
@@ -81,7 +89,7 @@ export async function createWaves(scene, breach) {
           new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
         ]);
         free.counted = false;
-        waves.nextIn = c.spacing;
+        waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
       }
 
       trespassing = hero.alive && hero.position.z < breach.z - c.sentries.line;

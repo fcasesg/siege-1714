@@ -134,12 +134,14 @@ export const config = {
   // falls another comes in, and the number on the field at once grows as time passes.
   waves: {
     first: 3, // soldiers on the field at the start
-    most: 7, // the most ever on the field at once
-    another: 22, // seconds between each increase of one
+    // How many are on the field at once as the assault goes on: [seconds, soldiers].
+    // It climbs steadily between these points and never stops: total carnage by the end.
+    growth: [[0, 3], [120, 9], [300, 15], [480, 20]],
     firstDelay: 1, // seconds before the first men come in
-    spacing: 1.2, // least seconds between one soldier and the next coming through
+    spacing: 1.2, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
-    strikers: 2, // how many may be thrusting at the hero at the same moment (one more once 6 are on the field)
+    strikers: 2, // how many may be thrusting at the hero at the same moment at the start
+    strikersPer: 4, // one more may strike at once for every this many more soldiers on the field
     shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
@@ -154,6 +156,33 @@ export const config = {
       line: 1.5, // the hero is fair game once he is this far out past the middle of the wall
       aim: 0.03, // how far their shots can stray, in radians: these are steady shots
     },
+  },
+  // The opening: the Segador faces the wall, the mine goes off, the breach is made.
+  intro: {
+    blastAt: 2.2, // seconds before the mine goes off
+    handover: 4.6, // when the camera starts to swing in behind the hero
+    blend: 1.4, // seconds the swing takes; then the assault begins
+    shake: 0.55, // how hard the blast jolts the camera
+  },
+  // The besiegers' guns firing into the square.
+  bombard: {
+    firstAfter: 35, // seconds into the assault before the first shot
+    every: [28, 9], // seconds between shots at the start, and at the fastest
+    fastestBy: 360, // seconds into the assault when they come fastest
+    warning: 1.6, // seconds the falling ball's shadow shows before it lands: the time to get clear
+    radius: 3.2, // how far from where it lands it hurts, in metres
+    heroDamage: 55, // of the hero's 100, at the very middle (less towards the edge)
+    soldierDamage: 7, // a soldier at the middle is killed outright (he has 6)
+    aimAtHero: 0.5, // share of shots that fall near the hero
+    nearHero: 5, // how far from him those can land
+  },
+  // Fury: cut men down fast enough and for a few seconds he is faster and hits harder.
+  fury: {
+    kills: 5, // this many kills...
+    within: 8, // ...within this many seconds sets it off
+    lasts: 8, // seconds it lasts
+    speed: 1.25, // how much faster he moves and strikes
+    damage: 2, // how much harder his blows land
   },
   soldier: {
     health: 6,

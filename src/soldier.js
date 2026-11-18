@@ -148,6 +148,7 @@ export async function createSoldier(scene) {
       soldier.reacting = 0;
       soldier.turning = null;
       soldier.deadFor = 0;
+      soldier.furyCounted = false;
       soldier.route = route.map((p) => p.clone());
       soldier.sentry = sentry;
       soldier.blocked = 0;

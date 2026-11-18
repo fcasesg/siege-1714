@@ -39,6 +39,15 @@ export function createPanel(config) {
   hero.add(config.camera, 'height', 0.8, 2.4, 0.05).name('camera height');
   hero.add(config.soldier, 'health', 1, 20, 1).name('soldier health');
 
+  const assault = gui.addFolder('Assault');
+  assault.add(config.bombard, 'warning', 0.5, 3, 0.1).name('cannon warning (s)');
+  assault.add(config.bombard, 'radius', 1.5, 6, 0.1).name('cannon blast (m)');
+  assault.add(config.bombard, 'heroDamage', 0, 100, 1).name('cannon damage');
+  assault.add(config.fury, 'kills', 2, 10, 1).name('kills for Fury');
+  assault.add(config.fury, 'within', 3, 20, 0.5).name('...within (s)');
+  assault.add(config.fury, 'lasts', 2, 20, 0.5).name('Fury lasts (s)');
+  assault.add(config.fury, 'speed', 1, 2, 0.05).name('Fury speed');
+
   gui.close();
   return gui;
 }

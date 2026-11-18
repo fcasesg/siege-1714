@@ -90,10 +90,14 @@ export async function createHero(scene) {
     const cut = c.cuts[step];
     // Each cut is its own short stretch of animation, blended in from the last one.
     const name = cut.left ? character.mirrored(c.clip) : c.clip;
-    const action = character.play(name, { loop: false, fade: 0.12, speed: c.speed });
+    const action = character.play(name, { loop: false, fade: 0.12, speed: c.speed * boost() });
     action.time = cut.start;
     attack = { action, step, queued: false, landed: false };
   }
+
+  // In Fury he is faster and his blows land harder.
+  const boost = () => (hero.fury > 0 ? config.fury.speed : 1);
+  const might = () => (hero.fury > 0 ? config.fury.damage : 1);
 
   // No blade reaches through a barricade, gabions or a wall.
   const behindCover = (e, colliders) => lineBlocked(hero.position.x, hero.position.z, e.position.x, e.position.z, colliders);
@@ -106,7 +110,7 @@ export async function createHero(scene) {
       if (d > c.range + e.radius) continue;
       if (Math.abs(angleDiff(angleTo(e.position.x, e.position.z), hero.facing)) > c.arc) continue;
       const finisher = attack.step === c.cuts.length - 1;
-      e.hit(c.damage, hero.position.x, hero.position.z, finisher ? config.feel.finisherKnockback : c.knockback);
+      e.hit(c.damage * might(), hero.position.x, hero.position.z, finisher ? config.feel.finisherKnockback : c.knockback);
       hero.hits++;
       if (hero.onHit) hero.onHit(e, finisher);
     }
@@ -145,7 +149,7 @@ export async function createHero(scene) {
     // Face the nearest soldier first: the spin then carries him towards it.
     const target = nearestEnemy(enemies, config.combo.aimAssist);
     if (target) hero.facing = angleTo(target.position.x, target.position.z);
-    const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed });
+    const action = character.play(c.clip, { loop: false, fade: 0.1, speed: c.speed * boost() });
     action.time = c.start;
     heavy = {
       action,
@@ -178,7 +182,7 @@ export async function createHero(scene) {
         if (!e.alive || behindCover(e, colliders)) continue;
         const d = Math.hypot(e.position.x - hero.position.x, e.position.z - hero.position.z);
         if (d > c.range + e.radius) continue;
-        e.hit(blow.damage, hero.position.x, hero.position.z, finisher ? c.knockback : c.knockback * 0.3);
+        e.hit(blow.damage * might(), hero.position.x, hero.position.z, finisher ? c.knockback : c.knockback * 0.3);
         hero.hits++;
         if (hero.onHit) hero.onHit(e, finisher);
       }
@@ -234,6 +238,7 @@ export async function createHero(scene) {
     group,
     health: config.hero.health,
     alive: true,
+    fury: 0, // seconds of Fury left
     crouching: false, // down behind cover: musket balls pass over him
     onHurt: null, // set by the game: called when he is wounded
     // A soldier's blow. Returns true if it wounded him (false if he rolled through it).
@@ -274,6 +279,7 @@ export async function createHero(scene) {
       dodge = null;
       hurt = 0;
       shield = 0;
+      hero.fury = 0;
       hero.crouching = false;
       character.stand();
       character.play('Idle_4', { fade: 0 });
@@ -295,6 +301,7 @@ export async function createHero(scene) {
     },
     step(dt, input, cameraYaw, colliders, enemies) {
       character.update(dt);
+      hero.fury = Math.max(0, hero.fury - dt);
       shield = Math.max(0, shield - dt);
       // Left alone for a few seconds, he gets his strength back.
       sinceHit += dt;
@@ -343,7 +350,8 @@ export async function createHero(scene) {
       hero.crouching = false;
 
       const move = input.moveAxis();
-      character.play(move.active ? 'Running' : 'Idle_4', { fade: 0.22 });
+      const pace = character.play(move.active ? 'Running' : 'Idle_4', { fade: 0.22 });
+      if (pace) pace.timeScale = move.active ? boost() : 1; // his legs keep up with him in Fury
       if (!move.active) return;
 
       // Turn the key direction into a world direction, relative to the camera.
@@ -351,8 +359,8 @@ export async function createHero(scene) {
       const cos = Math.cos(cameraYaw);
       const dx = move.x * cos - move.y * sin;
       const dz = -move.x * sin - move.y * cos;
-      hero.position.x += dx * config.hero.runSpeed * dt;
-      hero.position.z += dz * config.hero.runSpeed * dt;
+      hero.position.x += dx * config.hero.runSpeed * boost() * dt;
+      hero.position.z += dz * config.hero.runSpeed * boost() * dt;
       resolveCollisions(colliders, enemies);
 
       // Turn smoothly toward the direction of travel.

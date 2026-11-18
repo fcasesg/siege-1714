@@ -7,6 +7,7 @@ import { createArena } from './arena.js';
 import { createWaves } from './waves.js';
 import { createBlood, createGunfire } from './effects.js';
 import { createPanel } from './panel.js';
+import { createBombardment } from './bombard.js';
 import { loadModel } from './models.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -31,6 +32,36 @@ const blood = createBlood(scene);
 const gunfire = createGunfire(scene);
 for (const e of [...enemies, ...waves.sentries]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
 createPanel(config);
+// The besiegers' guns, firing into the square.
+const bombard = createBombardment(scene, {
+  minX: -config.arena.width / 2 + 2, maxX: config.arena.width / 2 - 2,
+  minZ: arena.breach.z + 4, maxZ: config.arena.depth / 2 - 3,
+});
+const onImpact = (x, z, distance) => rig.shake(Math.max(0.04, 0.45 - distance * 0.025));
+
+// Fury: kills come close together, he is lifted for a few seconds.
+const furyEl = document.getElementById('fury');
+const furyFill = document.getElementById('furybar').appendChild(document.createElement('i'));
+let recentKills = []; // when his recent kills happened
+function countKill() {
+  const f = config.fury;
+  const now = waves.time;
+  recentKills = recentKills.filter((t) => now - t < f.within);
+  recentKills.push(now);
+  if (hero.fury === 0 && recentKills.length >= f.kills) {
+    hero.fury = f.lasts;
+    recentKills = [];
+  }
+}
+function updateFury() {
+  const f = config.fury;
+  recentKills = recentKills.filter((t) => waves.time - t < f.within);
+  // The bar fills with the kill streak, and drains while Fury lasts.
+  const fill = hero.fury > 0 ? hero.fury / f.lasts : recentKills.length / f.kills;
+  furyFill.style.width = `${Math.min(1, fill) * 100}%`;
+  furyFill.style.background = hero.fury > 0 ? '#e0c890' : '#8a7c62';
+  furyEl.style.opacity = hero.fury > 0 ? 1 : 0;
+}
 
 // What happens the instant a cut lands: freeze, shake, blood.
 let hitStop = 0;
@@ -42,6 +73,10 @@ hero.onHit = (soldier, finisher) => {
   const dz = soldier.position.z - hero.position.z;
   const d = Math.hypot(dx, dz) || 1;
   blood.burst(soldier.position.x - (dx / d) * 0.2, 1.2, soldier.position.z - (dz / d) * 0.2, dx / d, dz / d, finisher ? f.blood * 2 : f.blood);
+  if (!soldier.alive && !soldier.furyCounted) {
+    soldier.furyCounted = true;
+    countKill();
+  }
 };
 
 // Health bar, the red edge that flashes when he is wounded, and the message when he falls.
@@ -62,10 +97,70 @@ hero.onHurt = (fromX, fromZ) => {
 };
 // The tally, top of the screen: how many have fallen to him and how long he has held.
 const waveEl = document.getElementById('wave');
+// The opening: a fixed shot of the Segador facing the wall; the mine goes off, the
+// wall comes down in a cloud of dust, then the camera swings in behind him and the
+// assault begins. Any key or click skips it.
+const intro = { t: -1, blasted: false, jolt: 0 };
+const introCamera = { position: new THREE.Vector3(), quaternion: new THREE.Quaternion() };
+const stillInput = { keys: new Set(), lookX: 0, lookY: 0, attackPressed: false, heavyPressed: false, dodgePressed: false, moveAxis: () => ({ x: 0, y: 0, active: false }), endFrame() {} };
+function startIntro() {
+  intro.t = 0;
+  intro.blasted = false;
+  arena.showBreach(false);
+  rig.yaw = 0;
+  rig.pitch = config.camera.pitch;
+  rig.snapTo(hero.position);
+}
+function endIntro() {
+  if (!intro.blasted) arena.showBreach(true);
+  intro.t = -1;
+}
+function updateIntro(dt) {
+  const c = config.intro;
+  intro.t += dt;
+  const cam = rig.camera;
+  const s = arena.heroStart;
+  // A slow push in towards the wall, the hero standing in the foreground.
+  const push = Math.min(intro.t, c.handover) * 0.35;
+  introCamera.position.set(s.x + 1.9, 1.75, s.z + 3.6 - push);
+  cam.position.copy(introCamera.position);
+  cam.lookAt(0, 4.2, arena.breach.z);
+  introCamera.quaternion.copy(cam.quaternion);
+  if (!intro.blasted && intro.t >= c.blastAt) {
+    intro.blasted = true;
+    bombard.burst(0, 3, arena.breach.z, 3.2);
+    arena.showBreach(true); // the swap happens behind the dust
+    intro.jolt = c.shake;
+  }
+  // The blast's jolt, dying away.
+  intro.jolt *= Math.exp(-4 * dt);
+  const j = intro.jolt;
+  if (intro.t >= c.handover) {
+    // Swing from the opening shot to the usual view behind him.
+    rig.update(dt, stillInput, hero.position, arena.occluders);
+    const k = Math.min(1, (intro.t - c.handover) / c.blend);
+    const e = k * k * (3 - 2 * k);
+    cam.position.lerpVectors(introCamera.position, cam.position, e);
+    cam.quaternion.slerpQuaternions(introCamera.quaternion, cam.quaternion, e);
+    if (k >= 1) endIntro();
+  }
+  cam.position.x += (Math.random() - 0.5) * 2 * j;
+  cam.position.y += (Math.random() - 0.5) * 2 * j;
+}
+const skipIntro = () => {
+  if (intro.t >= 0 && intro.t < config.intro.handover) intro.t = config.intro.handover;
+};
+window.addEventListener('keydown', skipIntro);
+window.addEventListener('mousedown', skipIntro);
+
 function restart() {
   hero.reset(arena.heroStart);
   waves.restart();
+  bombard.reset();
+  recentKills = [];
+  startIntro();
   fallenFor = 0;
+  scored = false;
   fallenEl.style.opacity = 0;
 }
 // Pause: P, or Esc (which also frees the mouse). Everything stops until he resumes.
@@ -96,6 +191,34 @@ window.addEventListener('keydown', (e) => {
     else setPaused(true);
   }
 });
+// The score when he falls: soldiers cut down and time held, against his best so far.
+// The best is kept in this browser; if the browser will not keep it, the game carries on without.
+const scoreEl = document.getElementById('score');
+const clockText = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`;
+function readBest() {
+  try {
+    return JSON.parse(localStorage.getItem('siege1714.best')) || null;
+  } catch {
+    return null;
+  }
+}
+function showScore() {
+  const run = { kills: waves.kills, time: Math.floor(waves.time) };
+  const best = readBest();
+  const beaten = !best || run.kills > best.kills || (run.kills === best.kills && run.time > best.time);
+  if (beaten) {
+    try {
+      localStorage.setItem('siege1714.best', JSON.stringify(run));
+    } catch {
+      // nowhere to keep it; no matter
+    }
+  }
+  const shown = beaten ? run : best;
+  scoreEl.innerHTML = `${run.kills} Bourbons fallen · held ${clockText(run.time)}`
+    + `<em>${beaten && best ? 'Your best yet' : beaten ? 'First stand' : `Best: ${shown.kills} fallen · ${clockText(shown.time)}`}</em>`;
+}
+let scored = false;
+
 function updateHud(dt) {
   healthFill.style.width = `${Math.max(0, (hero.health / config.hero.health) * 100)}%`;
   const held = Math.floor(waves.time);
@@ -103,6 +226,10 @@ function updateHud(dt) {
   woundFlash = Math.max(0, woundFlash - dt * 1.6);
   woundEl.style.opacity = hero.alive ? woundFlash * 0.7 : 0.55;
   if (!hero.alive) {
+    if (!scored) {
+      scored = true;
+      showScore();
+    }
     fallenFor += dt;
     if (fallenFor > 1) fallenEl.style.opacity = 1;
   }
@@ -162,10 +289,23 @@ function step() {
   // During a hit freeze the fighters almost stop; the camera and the world carry on.
   const fightDt = hitStop > 0 ? dt * 0.04 : dt;
   hitStop -= dt;
+  if (intro.t >= 0) {
+    // The opening plays: nobody fights yet.
+    hero.update(dt, stillInput, rig.yaw, arena.colliders, enemies);
+    for (const e of waves.sentries) e.update(dt, hero, arena.colliders);
+    bombard.update(dt, 0, hero, enemies, onImpact, false);
+    updateIntro(dt);
+    input.endFrame();
+    arena.update(dt, elapsed);
+    renderer.render(scene, rig.camera);
+    return;
+  }
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies);
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
+  bombard.update(fightDt, waves.time, hero, enemies, onImpact);
+  updateFury();
   updateHud(dt);
   blood.update(dt);
   gunfire.update(dt);
@@ -183,7 +323,8 @@ function step() {
     fpsTimer = 0;
   }
 }
+startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard };
