@@ -128,6 +128,7 @@ export async function createArena(scene) {
   const gap = a.breachWidth / 2;
   const wallStart = gap + a.brokenEnd; // where the standing wall begins; the crumbled ends fill the rest
   const wallLen = 44;
+  const innerWalls = []; // the two wall pieces either side of the breach
   for (const side of [-1, 1]) {
     const cx = side * (wallStart + wallLen / 2);
     // An unseen block does the stopping; the wall you see is two model pieces end to end.
@@ -142,6 +143,7 @@ export async function createArena(scene) {
       const holder = new THREE.Group();
       holder.position.set(side * (wallStart + pieceLen * (i + 0.5)), 0, wallZ + a.wallThickness / 2);
       scene.add(holder);
+      if (i === 0) innerWalls.push(holder);
       modelCopy(name, k, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
     }
   }
@@ -295,9 +297,6 @@ export async function createArena(scene) {
     ruins.push(placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
       { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ }));
   }
-  // What is left of the tower of Sant Joan, just inside the west end of the breach.
-  // Sized so its battlements match the wall's, and turned to lie along the west houses.
-  ruins.push(placeModel('tower_sant_joan_ruin', -a.width / 2 + 2.6, wallZ + a.wallThickness / 2 + 5.8, 10.5, { mirror: true, turn: Math.PI / 2 }));
 
   // Fallen stone heaped against the outside of the breach: the slope the attackers
   // climb to reach the gap. Each heap rises towards the wall, one either side of the way up.
@@ -387,27 +386,32 @@ export async function createArena(scene) {
 
   // The wall as it stood before the mine went off: an unbroken stretch across the gap,
   // shown only for the opening moments.
-  // It is a whole wall piece at exactly the scale of the standing wall (so its
-  // battlements match), trimmed at both ends to fill just the gap.
+  // Whole wall pieces at exactly the standing wall's scale run right across, from the
+  // end of one outer piece to the other; the two inner pieces hide meanwhile. So the
+  // only joins are the ordinary ones between wall pieces, and nothing is cut.
   const intact = new THREE.Group();
   {
-    const name = WALLS[0];
-    const size = sizeOf(name);
     const pieceLen = wallLen / 2;
-    const holder = new THREE.Group();
-    holder.position.set(0, 0, wallZ + a.wallThickness / 2 + 0.02);
-    intact.add(holder);
-    const copy = modelCopy(name, pieceLen / size.x, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
+    const reach = wallStart + pieceLen; // where the outer pieces begin, either side
     const trim = [
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), wallStart + 0.05),
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), wallStart + 0.05),
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), reach),
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), reach),
     ];
-    copy.traverse((o) => {
-      if (!o.isMesh) return;
-      o.material = o.material.clone(); // its own copy, so trimming it leaves the rest of the wall whole
-      o.material.clippingPlanes = trim;
-      o.material.clipShadows = true;
-    });
+    for (let i = -1; i <= 1; i++) {
+      const name = WALLS[(i + 2) % 2];
+      const size = sizeOf(name);
+      const holder = new THREE.Group();
+      holder.position.set(i * pieceLen, 0, wallZ + a.wallThickness / 2);
+      intact.add(holder);
+      const copy = modelCopy(name, pieceLen / size.x, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
+      // The two end pieces reach past the outer pieces' ends; trim them there.
+      copy.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone();
+        o.material.clippingPlanes = trim;
+        o.material.clipShadows = true;
+      });
+    }
     intact.visible = false;
     scene.add(intact);
   }
@@ -418,6 +422,7 @@ export async function createArena(scene) {
     // Before the mine (false): the wall stands whole. After (true): the breach and its rubble.
     showBreach(open) {
       intact.visible = !open;
+      for (const w of innerWalls) w.visible = open;
       for (const r of ruins) r.visible = open;
     },
     heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),

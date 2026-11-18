@@ -20,7 +20,9 @@ function dotTexture() {
 // the square. A growing shadow on the ground shows where it will fall; then a
 // burst of dust and stone, a scorched patch left behind, and anyone close is hurt,
 // soldiers as well as the hero. It comes more often as the assault goes on.
-export function createBombardment(scene, area) {
+// `colliders` is the game's list of solid things: a stone big enough to trip over
+// is added to it when it comes to rest, so nobody walks through it.
+export function createBombardment(scene, area, colliders = []) {
   const c = config.bombard;
   const dot = dotTexture();
 
@@ -73,7 +75,7 @@ export function createBombardment(scene, area) {
   const stone = [];
   const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
   for (let i = 0; i < MAX_STONES; i++) {
-    stone.push({ x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, spin: 0, flying: false, used: false, sx: 1, sy: 1, sz: 1 });
+    stone.push({ x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, rx: 0, ry: 0, rz: 0, spin: 0, flying: false, used: false, sx: 1, sy: 1, sz: 1, box: null });
     stones.setMatrixAt(i, hidden);
   }
   // Scorched patches where shots have landed; they stay until the next stand.
@@ -97,6 +99,24 @@ export function createBombardment(scene, area) {
   const e = new THREE.Euler();
   const v = new THREE.Vector3();
   const one = new THREE.Vector3(1, 1, 1);
+
+  // A stone at rest: solid if it is big enough to stop a man. None may block the narrow
+  // way through the breach: one that lands there is shifted to the side of it.
+  function settle(s) {
+    s.flying = false;
+    const half = Math.max(s.sx, s.sz) * 0.8;
+    if (half < c.solidStone) return;
+    const inWay = Math.abs(s.x) < area.wayHalf + half && Math.abs(s.z - area.breachZ) < 5;
+    if (inWay) s.x = Math.sign(s.x || 1) * (area.wayHalf + half + 0.05);
+    s.box = { minX: s.x - half, maxX: s.x + half, minZ: s.z - half, maxZ: s.z + half, stone: true };
+    colliders.push(s.box);
+  }
+  function unsettle(s) {
+    if (!s.box) return;
+    const i = colliders.indexOf(s.box);
+    if (i >= 0) colliders.splice(i, 1);
+    s.box = null;
+  }
 
   let wait = c.firstAfter;
   let incoming = null; // { x, z, t } the shot in the air: where it lands and time left
@@ -128,6 +148,7 @@ export function createBombardment(scene, area) {
     for (let n = 0; n < Math.round((big > 1 ? 34 : 12) * Math.sqrt(big)); n++) {
       const s = stone[nextStone];
       nextStone = (nextStone + 1) % stone.length;
+      unsettle(s); // the oldest stone is taken up to be thrown again
       const a = Math.random() * Math.PI * 2;
       const out = (2 + Math.random() * 6) * Math.sqrt(big);
       // Small stones from a cannonball; from the mine, blocks of the wall itself.
@@ -174,6 +195,7 @@ export function createBombardment(scene, area) {
       for (let i = 0; i < 24; i++) scorches.setMatrixAt(i, hidden);
       scorches.instanceMatrix.needsUpdate = true;
       for (let i = 0; i < MAX_STONES; i++) {
+        unsettle(stone[i]);
         stone[i].used = false;
         stone[i].flying = false;
         stones.setMatrixAt(i, hidden);
@@ -252,7 +274,7 @@ export function createBombardment(scene, area) {
           s.vx *= 0.55;
           s.vz *= 0.55;
           s.spin *= 0.5;
-          if (Math.hypot(s.vx, s.vz) < 0.25 && s.vy < 0.4) s.flying = false; // still: it stays here
+          if (Math.hypot(s.vx, s.vz) < 0.25 && s.vy < 0.4) settle(s); // still: it stays here
         }
         s.rx += s.spin * dt;
         s.rz += s.spin * 0.6 * dt;

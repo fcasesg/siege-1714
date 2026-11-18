@@ -293,7 +293,7 @@ export async function createSoldier(scene) {
             }
           }
           for (const box of colliders) {
-            if (box.heroOnly) continue;
+            if (box.heroOnly || box.stone) continue;
             const cut = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box, box.low ? 0.35 : 0);
             if (cut === null || cut.near > reach) continue;
             // A wall stops any ball. Low cover only saves a man crouched close behind it
@@ -382,7 +382,7 @@ export async function createSoldier(scene) {
         const dirX = toHeroX / (distance || 1);
         const dirZ = toHeroZ / (distance || 1);
         for (const box of colliders) {
-          if (box.heroOnly || box.low) continue;
+          if (box.heroOnly || box.low || box.stone) continue;
           const cut = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box);
           if (cut && cut.near < distance) return true;
         }

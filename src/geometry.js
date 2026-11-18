@@ -26,7 +26,7 @@ export function lineBlocked(ax, az, bx, bz, colliders) {
   const length = Math.hypot(dx, dz);
   if (length < 1e-6) return false;
   for (const box of colliders) {
-    if (box.heroOnly) continue;
+    if (box.heroOnly || box.stone) continue; // a loose stone on the ground stops feet, not blades
     const cut = rayToBox(ax, az, dx / length, dz / length, box);
     if (cut && cut.near < length) return true;
   }

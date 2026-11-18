@@ -37,7 +37,8 @@ createPanel(config);
 const bombard = createBombardment(scene, {
   minX: -config.arena.width / 2 + 2, maxX: config.arena.width / 2 - 2,
   minZ: arena.breach.z + 4, maxZ: config.arena.depth / 2 - 3,
-});
+  breachZ: arena.breach.z, wayHalf: config.arena.breachPath / 2,
+}, arena.colliders);
 const onImpact = (x, z, distance) => rig.shake(Math.max(0.04, 0.45 - distance * 0.025));
 
 // Fury: kills come close together, he is lifted for a few seconds.

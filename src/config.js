@@ -175,6 +175,7 @@ export const config = {
     soldierDamage: 7, // a soldier at the middle is killed outright (he has 6)
     aimAtHero: 0.5, // share of shots that fall near the hero
     nearHero: 5, // how far from him those can land
+    solidStone: 0.12, // a fallen stone this big (half its width, in metres) or more is solid: you go round or over it, not through
   },
   // Fury: cut men down fast enough and for a few seconds he is faster and hits harder.
   fury: {
