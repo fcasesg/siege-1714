@@ -296,7 +296,8 @@ export async function createArena(scene) {
       { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ }));
   }
   // What is left of the tower of Sant Joan, just inside the west end of the breach.
-  ruins.push(placeModel('tower_sant_joan_ruin', -wallStart - 3.2, wallZ + a.wallThickness / 2 + 2.6, 7, { mirror: true, turn: 0.25 }));
+  // Sized so its battlements match the wall's, and turned to lie along the west houses.
+  ruins.push(placeModel('tower_sant_joan_ruin', -a.width / 2 + 2.6, wallZ + a.wallThickness / 2 + 5.8, 10.5, { mirror: true, turn: Math.PI / 2 }));
 
   // Fallen stone heaped against the outside of the breach: the slope the attackers
   // climb to reach the gap. Each heap rises towards the wall, one either side of the way up.
@@ -386,17 +387,27 @@ export async function createArena(scene) {
 
   // The wall as it stood before the mine went off: an unbroken stretch across the gap,
   // shown only for the opening moments.
+  // It is a whole wall piece at exactly the scale of the standing wall (so its
+  // battlements match), trimmed at both ends to fill just the gap.
   const intact = new THREE.Group();
   {
-    const span = 2 * (wallStart + 1);
-    for (let i = 0; i < 2; i++) {
-      const name = WALLS[i];
-      const size = sizeOf(name);
-      const holder = new THREE.Group();
-      holder.position.set((i - 0.5) * (span / 2), 0, wallZ + a.wallThickness / 2);
-      intact.add(holder);
-      modelCopy(name, (span / 2) / size.x, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
-    }
+    const name = WALLS[0];
+    const size = sizeOf(name);
+    const pieceLen = wallLen / 2;
+    const holder = new THREE.Group();
+    holder.position.set(0, 0, wallZ + a.wallThickness / 2 + 0.02);
+    intact.add(holder);
+    const copy = modelCopy(name, pieceLen / size.x, a.wallHeight / (size.y * 0.86), a.wallThickness / size.z, holder);
+    const trim = [
+      new THREE.Plane(new THREE.Vector3(-1, 0, 0), wallStart + 0.05),
+      new THREE.Plane(new THREE.Vector3(1, 0, 0), wallStart + 0.05),
+    ];
+    copy.traverse((o) => {
+      if (!o.isMesh) return;
+      o.material = o.material.clone(); // its own copy, so trimming it leaves the rest of the wall whole
+      o.material.clippingPlanes = trim;
+      o.material.clipShadows = true;
+    });
     intact.visible = false;
     scene.add(intact);
   }

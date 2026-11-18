@@ -16,6 +16,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.localClippingEnabled = true; // lets the opening's whole wall be trimmed to fit the gap
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();

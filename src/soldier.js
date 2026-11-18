@@ -262,7 +262,7 @@ export async function createSoldier(scene) {
         const shot = c.shot;
         // He follows the hero with the musket until just before he fires.
         if (soldier.timer > shot.lockTime) face(4);
-        if (!soldier.sentry && distance < c.attackRange + 1.5) {
+        if (!soldier.sentry && distance < c.attackRange + 1.5 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
           soldier.state = 'guard'; // the hero has closed in: no time to shoot
           guard(0.2);
         } else if (soldier.timer <= 0) {
@@ -311,7 +311,7 @@ export async function createSoldier(scene) {
       }
       if (soldier.state === 'reload') {
         const action = character.current();
-        if (!soldier.sentry && distance < c.shot.range * 0.7) {
+        if (!soldier.sentry && distance < c.shot.range * 0.7 && !lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders)) {
           soldier.state = 'guard'; // the hero is coming: stop loading and meet him with the bayonet
           guard(0.2);
         } else if (!action.isRunning() || action.time >= action.getClip().duration - 0.05) {
@@ -431,7 +431,12 @@ export async function createSoldier(scene) {
           return;
         }
       }
-      if (heroAlive && distance > c.shot.range && !wallBetween()) {
+      // Cover between them (a barricade, gabions) that his bayonet cannot reach across.
+      const behindCover = heroAlive && distance < c.shot.range
+        && lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders);
+      // He shoots when the hero is too far off to charge, or when he is close but behind
+      // cover: then the musket ball goes over it, unless the hero is crouched right behind.
+      if (heroAlive && (distance > c.shot.range || (behindCover && soldier.loaded)) && !wallBetween()) {
         // Too far to charge: shoot if the musket is loaded, otherwise load it.
         if (Math.abs(diff) > 0.5) {
           face(4);
@@ -452,8 +457,7 @@ export async function createSoldier(scene) {
       }
       // Cover between them (the barricade, gabions): the bayonet cannot reach across,
       // so he keeps coming and goes round it rather than thrusting at the cover.
-      const coverBetween = heroAlive && distance < c.attackRange + 1.5
-        && lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders);
+      const coverBetween = behindCover && distance < c.attackRange + 1.5;
       if (heroAlive && (distance > c.attackRange || coverBetween)) {
         // Advance on him at a run, going round anything in the way.
         running();
