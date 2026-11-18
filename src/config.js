@@ -100,6 +100,7 @@ export const config = {
     forward: 0, // slide the gun forward (+) or back (-) through the hands
     raise: 0, // lift (+) or lower (-) the gun in the hands
     roll: 0, // twist the gun about its own length
+    simplify: 0.8, // share of the musket model's detail taken away (for speed with many soldiers)
   },
   // Fast attack: four chained cuts, left, right, left, right. The left-hand
   // cuts are mirror images of the right-hand ones.
@@ -136,7 +137,11 @@ export const config = {
     first: 3, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 3], [120, 9], [300, 15], [480, 20]],
+    growth: [[0, 3], [90, 8], [180, 14], [300, 22], [420, 30], [600, 40]],
+    // From this many seconds in, the city has fallen elsewhere: some come in from the
+    // street behind the square too (only when the player is not looking that way).
+    backFrom: 300,
+    backShare: 0.35, // share of new men who come from behind, once they do
     firstDelay: 1, // seconds before the first men come in
     spacing: 1.2, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away

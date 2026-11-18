@@ -254,7 +254,9 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       // still a while, is animated every third frame only, which nobody can tell.
       animWait += dt;
       const settled = !soldier.alive && soldier.deadFor > 2.5;
-      if ((soldier.inView && !settled) || animWait > (settled ? 0.5 : 0.045)) {
+      // Far off (more than 22 m from the hero), every other frame is plenty too.
+      const far = Math.hypot(hero.position.x - soldier.position.x, hero.position.z - soldier.position.z) > 22;
+      if ((soldier.inView && !settled && !far) || animWait > (settled ? 0.5 : far && soldier.inView ? 0.03 : 0.045)) {
         character.update(animWait);
         animWait = 0;
       }

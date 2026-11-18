@@ -11,6 +11,7 @@ export async function createWaves(scene, breach) {
   // A few more than can fight at once, so that fresh men can come in while the fallen still lie there.
   const most = c.growth[c.growth.length - 1][1];
   for (let i = 0; i < most + 6; i++) soldiers.push(await createSoldier(scene));
+  // (The pool is made at the start: making soldiers mid-fight would cause a stutter.)
   // The firing line: musketeers who stay outside the wall behind their gabions for the
   // whole fight. They shoot only at a man who comes out past the breach.
   const sentries = [];
@@ -61,6 +62,7 @@ export async function createWaves(scene, breach) {
   }
 
   const toSoldier = new THREE.Vector3();
+  const backWay = new THREE.Vector3(0, 0, config.arena.depth / 2 - 2.6); // just inside the barricade in the street behind
   const forward = new THREE.Vector3();
   const waves = {
     soldiers,
@@ -105,14 +107,25 @@ export async function createWaves(scene, breach) {
       waves.nextIn -= dt;
       const free = soldiers.find((s) => !s.active);
       if (hero.alive && free && waves.nextIn <= 0 && waves.fighting() < waves.strength()) {
-        // He starts out of sight beyond the battery and runs in through the middle of the breach.
-        const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
-        const lane = (Math.random() - 0.5) * config.arena.breachPath * 0.4; // single file through the narrow way
-        free.spawn(start, [
-          new THREE.Vector3(lane, 0, breach.z - 4),
-          new THREE.Vector3(lane, 0, breach.z + 3.5),
-          new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
-        ]);
+        // Late in the assault the city has fallen elsewhere and some come over the barricade
+        // in the street behind: only when the player is not looking that way, so nobody appears from nowhere.
+        camera.getWorldDirection(forward);
+        toSoldier.subVectors(backWay, camera.position).normalize();
+        const behindUnseen = toSoldier.dot(forward) < 0.2;
+        if (waves.time > c.backFrom && behindUnseen && Math.random() < c.backShare) {
+          free.spawn(backWay.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, 0)), [
+            new THREE.Vector3((Math.random() - 0.5) * 12, 0, backWay.z - 6 - Math.random() * 6),
+          ]);
+        } else {
+          // He starts out of sight beyond the battery and runs in through the middle of the breach.
+          const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
+          const lane = (Math.random() - 0.5) * config.arena.breachPath * 0.4; // single file through the narrow way
+          free.spawn(start, [
+            new THREE.Vector3(lane, 0, breach.z - 4),
+            new THREE.Vector3(lane, 0, breach.z + 3.5),
+            new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),
+          ]);
+        }
         free.counted = false;
         waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
       }

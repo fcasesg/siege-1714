@@ -19,7 +19,15 @@ export async function loadCharacter(url, { castShadow = true } = {}) {
     if (!o.isMesh) return;
     o.castShadow = castShadow;
     o.receiveShadow = true;
-    o.frustumCulled = false; // the body moves away from its resting box when animated
+    // Skip drawing him when he is off screen. The body moves about as it is animated,
+    // so the round bound used for that test is made generously larger than his resting pose.
+    if (o.isSkinnedMesh) {
+      o.computeBoundingSphere();
+      o.boundingSphere.radius *= 1.8;
+      o.frustumCulled = true;
+    } else {
+      o.frustumCulled = false;
+    }
   });
   return makeCharacter(gltf, turns, model);
 }

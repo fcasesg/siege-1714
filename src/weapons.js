@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { loadModel } from './models.js';
 import { config } from './config.js';
+import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
 
 // The sickle. Returned so that its grip is at the centre, the handle runs
 // "up" and the blade hooks to one side: the layout the hand attachment expects.
@@ -18,9 +19,29 @@ export async function loadSickle() {
   return sickle;
 }
 
+// The musket file has far more detail (about 10,600 triangles) than a gun in a
+// soldier's hands needs, and with dozens of soldiers that adds up. Each of its
+// shapes is simplified once, to about a sixth, and every musket shares the result.
+const lighter = new Map();
+function simplified(geometry) {
+  if (!lighter.has(geometry.uuid)) {
+    const count = geometry.attributes.position.count;
+    lighter.set(geometry.uuid, new SimplifyModifier().modify(geometry, Math.floor(count * config.musket.simplify)).then((light) => {
+      light.computeVertexNormals();
+      return light;
+    }));
+  }
+  return lighter.get(geometry.uuid);
+}
+
 // The musket with its bayonet, sized to real length. Muzzle points along +X, lock on top.
 export async function loadMusket() {
   const model = await loadModel('musket');
+  const meshes = [];
+  model.traverse((o) => {
+    if (o.isMesh) meshes.push(o);
+  });
+  for (const o of meshes) o.geometry = await simplified(o.geometry);
   model.scale.setScalar(config.musket.length / 0.96);
   model.rotation.y = Math.PI; // the file has the muzzle pointing the other way
   const musket = new THREE.Group();
