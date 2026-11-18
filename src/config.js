@@ -171,6 +171,7 @@ export const config = {
   },
   // The Coronela militia fighting beside the hero.
   allies: {
+    models: ['coronela_militiaman', 'coronela_dark_coat'], // the militia's uniforms (files in public/assets/models)
     // Where they stand, [x, z], in the order they are manned: behind the barricade in the
     // square and the gabions by the cannon first, then a second line across the square.
     posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0],
