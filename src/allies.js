@@ -61,20 +61,24 @@ export async function createAllies(scene, enemies) {
 
   const allies = {
     soldiers,
-    // Fresh men at every post at the start of a stand.
-    restart() {
+    // How many posts are manned: more as more Bourbons come, though fewer than them.
+    wanted: (strength) => Math.min(c.posts.length, c.base + Math.floor(strength * c.ratio)),
+    // Fresh men at the first posts at the start of a stand.
+    restart(strength = 0) {
       for (const s of soldiers) s.remove();
       for (let i = 0; i < c.posts.length; i++) {
         refillIn[i] = 0;
         holder[i] = null;
+        if (i >= allies.wanted(strength)) continue;
         const [x, z] = c.posts[i];
         send(i, new THREE.Vector3(x, 0, z));
       }
     },
-    update(dt, time, hero, colliders) {
+    update(dt, time, hero, colliders, strength = 0) {
+      const manned = allies.wanted(strength);
       sinceShot += dt;
       if (soldiers.some((s) => s.active && s.alive && s.state === 'aim')) sinceShot = 0;
-      for (let i = 0; i < c.posts.length; i++) {
+      for (let i = 0; i < manned; i++) {
         const s = holder[i];
         if (s && s.active && s.alive) continue;
         // Nobody holds this post: after a while another man comes up from the street.

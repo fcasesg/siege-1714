@@ -171,11 +171,15 @@ export const config = {
   },
   // The Coronela militia fighting beside the hero.
   allies: {
-    // Where they stand, [x, z]: two behind the barricade in the square, one behind the gabions by the cannon.
-    posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3]],
+    // Where they stand, [x, z], in the order they are manned: behind the barricade in the
+    // square and the gabions by the cannon first, then a second line across the square.
+    posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0],
+      [-9.5, 9], [9.5, 9], [-2, 10], [3, 10.5], [-6, 13], [6.5, 13], [0, 14.5], [-10, 4]],
+    base: 3, // militia at the very start, with no Bourbons yet
+    ratio: 0.25, // then one more for every this many Bourbons on the field (one for every four)
     from: [0, 0, 17.2], // where fresh men come up from, by the street at the back
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
-    reinforce: [6, 25], // seconds before a fallen man is replaced, at the start and at the latest
+    reinforce: [5, 15], // seconds before a fallen man is replaced, at the start and at the latest
     slowestBy: 300, // seconds into the assault when replacements are slowest
     shotGap: 1.2, // least seconds between one militiaman's shot and the next
     aim: 0.05, // how far their shots may stray, in radians

@@ -30,7 +30,7 @@ const enemies = waves.soldiers;
 // The Coronela militia, on the hero's side.
 const allies = await createAllies(scene, enemies);
 waves.friends = allies.soldiers;
-allies.restart();
+allies.restart(waves.strength());
 const everyone = [...enemies, ...allies.soldiers]; // all who can be caught by a cannonball
 const rig = createFollowCamera();
 rig.snapTo(hero.position);
@@ -164,7 +164,7 @@ window.addEventListener('mousedown', skipIntro);
 function restart() {
   hero.reset(arena.heroStart);
   waves.restart();
-  allies.restart();
+  allies.restart(waves.strength());
   bombard.reset();
   recentKills = [];
   startIntro();
@@ -302,7 +302,7 @@ function step() {
     // The opening plays: nobody fights yet.
     hero.update(dt, stillInput, rig.yaw, arena.colliders, enemies, allies.soldiers);
     for (const e of waves.sentries) e.update(dt, hero, arena.colliders);
-    allies.update(dt, 0, hero, arena.colliders);
+    allies.update(dt, 0, hero, arena.colliders, waves.strength());
     bombard.update(dt, 0, hero, enemies, onImpact, false);
     updateIntro(dt);
     input.endFrame();
@@ -314,7 +314,7 @@ function step() {
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
-  allies.update(fightDt, waves.time, hero, arena.colliders);
+  allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   updateFury();
   updateHud(dt);
