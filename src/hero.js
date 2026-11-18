@@ -20,11 +20,32 @@ export async function createHero(scene) {
   const leftSickle = await loadSickle();
   attachToHand(character, leftSickle, config.leftSickle, 'LeftHand');
   // Weapons picked up in the fight, held in the right hand in place of the sickles.
-  const held = { destral: makeDestral(), trabuc: makeTrabuc() };
-  for (const w of Object.values(held)) {
-    attachToHand(character, w, config.sickle);
-    w.visible = false;
+  const held = { destral: await makeDestral(), trabuc: await makeTrabuc() };
+  attachToHand(character, held.destral, config.sickle);
+  // The trabuc is gripped so that, in the firing pose, its muzzle points straight
+  // ahead along his aim with the lock on top (worked out once, from that pose).
+  {
+    const c = config.trabuc;
+    const holder = attachToHand(character, null, { offset: [0, 0.06, -0.02], rotation: [0, 0, 0] });
+    const action = character.actions[c.pose];
+    character.mixer.stopAllAction();
+    action.reset().play();
+    action.time = c.poseAt;
+    action.paused = true;
+    character.mixer.update(0);
+    character.model.updateWorldMatrix(true, true);
+    const forward = character.model.getWorldDirection(new THREE.Vector3()).setY(0).normalize(); // where he faces
+    const up = new THREE.Vector3(0, 1, 0);
+    // Muzzle (+y of the gun) forward, lock (+x) up.
+    const want = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(up, forward, up.clone().cross(forward)));
+    const holderTurn = holder.getWorldQuaternion(new THREE.Quaternion());
+    held.trabuc.quaternion.copy(holderTurn.invert().multiply(want));
+    holder.add(held.trabuc);
+    action.paused = false;
+    character.mixer.stopAllAction();
+    character.actions.Idle_4.reset().play(); // back to standing (play() would think he still is)
   }
+  for (const w of Object.values(held)) w.visible = false;
   function showWeapon(kind) {
     sickle.visible = !kind;
     leftSickle.visible = !kind;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { config } from './config.js';
+import { loadModel } from './models.js';
 
 // Things a fallen Bourbon may leave behind, all from Catalan life: a porró of wine
 // (heals), a pair of espardenyes (light feet for a while), a woodcutter's destral and a
@@ -24,8 +25,41 @@ const mesh = (geometry, material, x = 0, y = 0, z = 0) => {
   return m;
 };
 
+// The owner's models (Meshy) for the porró, destral and trabuc. The destral and trabuc
+// files lie along their length with the head or muzzle at one end; they are stood up so
+// the handle runs up from a grip at the origin, the same layout as the sickle, so they
+// fit the same hand hold. `gripFrom` is how far down from the top end the hand holds it.
+async function heldModel(name, length, gripFrom, turn = -Math.PI / 2) {
+  const m = await loadModel(name);
+  m.rotation.z = turn; // head or muzzle up, blade or lock facing out
+  const g = new THREE.Group();
+  g.add(m);
+  g.updateMatrixWorld(true);
+  let b = new THREE.Box3().setFromObject(m);
+  m.scale.setScalar(length / (b.max.y - b.min.y));
+  g.updateMatrixWorld(true);
+  b = new THREE.Box3().setFromObject(m);
+  m.position.set(-(b.min.x + b.max.x) / 2, -(b.max.y - gripFrom * (b.max.y - b.min.y)), -(b.min.z + b.max.z) / 2);
+  return g;
+}
+export const makeDestral = () => heldModel('destral', 0.8, 0.85);
+// Muzzle up (+y), lock towards +x; held at the wrist of the stock.
+export const makeTrabuc = () => heldModel('trabuc', 0.75, 0.72);
+export async function makePorro() {
+  const m = await loadModel('porro');
+  const g = new THREE.Group();
+  g.add(m);
+  const b = new THREE.Box3().setFromObject(m);
+  m.scale.setScalar(0.32 / (b.max.y - b.min.y)); // a porró stands about a hand and a half tall
+  g.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(m);
+  m.position.set(-(b2.min.x + b2.max.x) / 2, -b2.min.y, -(b2.min.z + b2.max.z) / 2);
+  return g;
+}
+
+// Stand-in shapes made in code, still used for the espardenyes until their model is remeshed.
 // A porró: round glass belly, long neck, and the thin spout that pours the wine.
-export function makePorro() {
+export function makeCodePorro() {
   const g = new THREE.Group();
   const profile = [[0, 0], [0.07, 0.005], [0.1, 0.05], [0.09, 0.1], [0.03, 0.15], [0.022, 0.26], [0.03, 0.28]].map(([x, y]) => new THREE.Vector2(x, y));
   g.add(mesh(new THREE.LatheGeometry(profile, 16), mat.glass));
@@ -57,9 +91,8 @@ export function makeEspardenyes() {
   return g;
 }
 
-// A destral: a woodcutter's axe. Laid out with the handle running up from the grip
-// at the origin, the same way the sickle is, so it fits the same hand hold.
-export function makeDestral() {
+// A destral: a woodcutter's axe (code stand-in, replaced by the owner's model).
+export function makeCodeDestral() {
   const g = new THREE.Group();
   g.add(mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.8, 8), mat.wood, 0, 0.25, 0));
   const head = mesh(new THREE.BoxGeometry(0.2, 0.09, 0.03), mat.iron, 0.07, 0.6, 0);
@@ -69,9 +102,8 @@ export function makeDestral() {
   return g;
 }
 
-// A trabuc: the Catalan blunderbuss, a short gun with a bell mouth. Laid out like the
-// sickle (barrel running up from the grip at the origin).
-export function makeTrabuc() {
+// A trabuc: the Catalan blunderbuss (code stand-in, replaced by the owner's model).
+export function makeCodeTrabuc() {
   const g = new THREE.Group();
   g.add(mesh(new THREE.BoxGeometry(0.05, 0.3, 0.04), mat.wood, 0, -0.05, 0)); // stock
   g.add(mesh(new THREE.CylinderGeometry(0.02, 0.018, 0.5, 10), mat.brass, 0, 0.35, 0)); // barrel
@@ -80,7 +112,7 @@ export function makeTrabuc() {
 }
 
 const KINDS = {
-  porro: { name: 'Porró', make: makePorro, size: 1.6 },
+  porro: { name: 'Porró', make: makePorro, size: 1 },
   espardenyes: { name: 'Espardenyes', make: makeEspardenyes, size: 1.8 },
   destral: { name: 'Destral', make: makeDestral, size: 1, lie: true },
   trabuc: { name: 'Trabuc', make: makeTrabuc, size: 1, lie: true },
@@ -105,13 +137,18 @@ export function createDrops(scene) {
     scene.remove(item.group);
     items.splice(items.indexOf(item), 1);
   }
-  function place(kind, x, z) {
+  async function place(kind, x, z) {
     const k = KINDS[kind];
     const group = new THREE.Group();
-    const model = k.make();
+    const model = new THREE.Group();
+    const shape = await k.make();
+    if (k.lie) {
+      // Weapons lie flat on the ground, along their length.
+      shape.rotation.x = Math.PI / 2;
+      shape.position.y = 0.05;
+    }
+    model.add(shape);
     model.scale.setScalar(k.size);
-    if (k.lie) model.rotation.z = Math.PI / 2; // weapons lie on their side
-    model.position.y = k.lie ? 0.06 : 0;
     group.add(model);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1).rotateX(-Math.PI / 2), patch);
     glow.position.y = 0.03;
