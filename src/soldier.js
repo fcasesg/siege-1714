@@ -30,60 +30,17 @@ function pushOut(position, radius, colliders) {
 }
 
 
-// The Coronela's coat colour, laid over the Bourbon model as a stand-in until the
-// owner's own Coronela militiaman model exists: the off-white cloth turns blue.
-function dressAsCoronela(model) {
-  model.traverse((o) => {
-    if (!o.isMesh) return;
-    // Skin and cloth share the same pale colours on the texture, so colour alone cannot
-    // tell them apart. Instead, mark every corner of the body by the bone that moves it:
-    // head, neck and hands stay as they are; everything else may be recoloured.
-    const geometry = o.geometry;
-    if (o.isSkinnedMesh && !geometry.attributes.clothMask) {
-      const bones = o.skeleton.bones;
-      const index = geometry.attributes.skinIndex;
-      const weight = geometry.attributes.skinWeight;
-      const mask = new Float32Array(index.count);
-      for (let v = 0; v < index.count; v++) {
-        let best = 0;
-        for (let k = 1; k < 4; k++) if (weight.getComponent(v, k) > weight.getComponent(v, best)) best = k;
-        const name = bones[index.getComponent(v, best)]?.name || '';
-        mask[v] = /Head|Neck|Hand|Thumb|Index|Middle|Ring|Pinky/.test(name) ? 0 : 1;
-      }
-      geometry.setAttribute('clothMask', new THREE.BufferAttribute(mask, 1));
-    }
-    o.material = o.material.clone(); // his own copy: the Bourbons keep their white coats
-    o.material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float clothMask;\nvarying float vCloth;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCloth = clothMask;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vCloth;')
-        .replace('#include <map_fragment>', `#include <map_fragment>
-        {
-          vec3 c = diffuseColor.rgb;
-          float light = dot(c, vec3(0.299, 0.587, 0.114));
-          float top = max(max(c.r, c.g), c.b);
-          float sat = (top - min(min(c.r, c.g), c.b)) / max(top, 0.001);
-          // Pale cream cloth (coat, waistcoat, breeches) becomes Coronela blue; the red
-          // cuffs are too coloured and the hat and shoes too dark to be touched.
-          float cloth = vCloth * smoothstep(0.10, 0.22, light) * (1.0 - smoothstep(0.66, 0.78, sat));
-          diffuseColor.rgb = mix(c, vec3(0.045, 0.075, 0.21) * (0.5 + light), cloth);
-        }`);
-    };
-    o.material.customProgramCacheKey = () => 'coronela';
-  });
-}
-
 // side: 'bourbon' (the attackers) or 'coronela' (the city's militia, on the hero's side).
 export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   const group = new THREE.Group();
   group.visible = false; // he waits out of sight until a wave sends him in
   scene.add(group);
 
-  const character = await loadCharacter('/assets/models/bourbon_infantryman.glb', { castShadow: false });
+  // Each side has its own model: the Bourbon line infantryman, and the owner's Coronela
+  // militiaman. Both carry the same set of animations, so the same fighting code drives both.
+  const file = side === 'coronela' ? 'coronela_militiaman' : 'bourbon_infantryman';
+  const character = await loadCharacter(`/assets/models/${file}.glb`, { castShadow: false });
   character.model.rotation.y = Math.PI;
-  if (side === 'coronela') dressAsCoronela(character.model);
   // A real running stride (Running) with the musket held levelled (Run_and_Shoot's arms).
   character.combine(ADVANCE, 'Running', 'Run_and_Shoot');
   const materials = [];
