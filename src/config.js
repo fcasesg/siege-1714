@@ -137,10 +137,10 @@ export const config = {
     first: 3, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 3], [90, 8], [180, 14], [300, 22], [420, 30], [600, 40]],
+    growth: [[0, 5], [45, 10], [90, 16], [150, 24], [240, 32], [360, 40]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
-    backFrom: 300,
+    backFrom: 150,
     backShare: 0.35, // share of new men who come from behind, once they do
     firstDelay: 1, // seconds before the first men come in
     spacing: 1.2, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
@@ -176,16 +176,16 @@ export const config = {
     from: [0, 0, 17.2], // where fresh men come up from, by the street at the back
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
     reinforce: [6, 25], // seconds before a fallen man is replaced, at the start and at the latest
-    slowestBy: 420, // seconds into the assault when replacements are slowest
+    slowestBy: 300, // seconds into the assault when replacements are slowest
     shotGap: 1.2, // least seconds between one militiaman's shot and the next
     aim: 0.05, // how far their shots may stray, in radians
     bodies: 10, // seconds a fallen militiaman lies before he is cleared away
   },
   // The besiegers' guns firing into the square.
   bombard: {
-    firstAfter: 35, // seconds into the assault before the first shot
-    every: [28, 9], // seconds between shots at the start, and at the fastest
-    fastestBy: 360, // seconds into the assault when they come fastest
+    firstAfter: 20, // seconds into the assault before the first shot
+    every: [20, 7], // seconds between shots at the start, and at the fastest
+    fastestBy: 240, // seconds into the assault when they come fastest
     warning: 1.6, // seconds the falling ball's shadow shows before it lands: the time to get clear
     radius: 3.2, // how far from where it lands it hurts, in metres
     heroDamage: 55, // of the hero's 100, at the very middle (less towards the edge)
