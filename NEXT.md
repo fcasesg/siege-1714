@@ -1,6 +1,13 @@
 # Handover
 
 ## Start here next session
+Where we stopped (end of 2026-11-18): all work committed. Game state: opening with the wall blown in; endless assault packing to 50 Bourbons by 5:00, volley lines, cannon fire, militia (two Meshy uniforms) that grow at 2 per 5 Bourbons; senyera HUD (yellow "Desperta ferro!" over red health, quatre barres won and lost); five Catalan drops from the owner's Meshy models (porró, espardenyes, destral, trabuc, timbal).
+
+Waiting on the owner (Meshy): re-rig and re-download the Segador with his 20 animations plus (1) a shooting animation for the trabuc, (2) drumming for the timbal if Meshy has it, (3) a sword block/parry and a strong counter strike for parry-and-counter. Re-rigging may give him finger bones so his hands close on weapons. Later: Bourbon officer + sabre, the two Miquelet types (same 16 rifle animations as the militia).
+Open question from the owner: he saw "Bourbons inside the wall at the beginning"; not reproduced, asked whether before or after the blast and whether they were militia.
+Next for Claude: let the owner fire the militia's cannon (walk up, E, grapeshot down the breach, long reload); then events mid-assault; frame rate check at 50+ soldiers on the owner's machine.
+Testing rule: test in Claude's own new browser tab, never the owner's game tab (it reloads on every save anyway).
+
 State on 2026-11-18: working through the v1 plan (copy in `/Users/fcases/.claude/plans/i-did-play-on-tender-bee.md`). Agreed v1: the Bretxa Reial only, endless assault building to total carnage, score = kills + time held; bombardment, Fury and sabre officers for variety; Coronela allies. Wall walk with a gun = v1.1; the city-wide flood with random falling districts = v2.
 
 Block A (playtest fixes) DONE 2026-11-18, waiting for the owner to play:
