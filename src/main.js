@@ -52,7 +52,10 @@ const input = createInput(renderer.domElement);
 const blood = createBlood(scene);
 const gunfire = createGunfire(scene);
 for (const e of [...enemies, ...waves.sentries, ...allies.soldiers]) e.onFire = (muzzle, dirX, dirZ) => gunfire.fire(muzzle.x, muzzle.y, muzzle.z, dirX, dirZ);
-createPanel(config);
+// The tuning panel and frame counter are for working on the game: add ?debug to the address to see them.
+const debug = new URLSearchParams(location.search).has('debug') || location.hostname === 'localhost';
+if (debug) createPanel(config);
+else document.getElementById('fps').style.display = 'none';
 // The trabuc's blast: smoke and flash from the muzzle, and a jolt.
 hero.onShoot = (x, y, z, dirX, dirZ) => {
   gunfire.fire(x, y, z, dirX, dirZ);

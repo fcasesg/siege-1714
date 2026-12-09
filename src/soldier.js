@@ -78,6 +78,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   barCanvas.width = 96;
   barCanvas.height = 12;
   const barTexture = new THREE.CanvasTexture(barCanvas);
+  barTexture.colorSpace = THREE.SRGBColorSpace; // true red and blue, not washed-out pink and pale blue
   const bar = new THREE.Sprite(new THREE.SpriteMaterial({ map: barTexture, depthWrite: false, fog: false }));
   bar.scale.set(0.75, 0.094, 1);
   bar.position.y = 2.08;

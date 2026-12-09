@@ -7,7 +7,7 @@ export const config = {
   },
   world: {
     fogColor: 0x141b26, // cold pre-dawn blue-black
-    fogDensity: 0.02, // higher = thicker fog, shorter view distance
+    fogDensity: 0.015, // higher = thicker fog, shorter view distance
     groundSize: 260, // wide enough to reach under Santa Maria and the streets round it
   },
   arena: {
