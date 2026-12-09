@@ -11,12 +11,7 @@ import { rayToBox } from './geometry.js';
 export async function createAllies(scene, enemies, spots) {
   const c = config.allies;
   const soldiers = [];
-  const note = document.querySelector('#loading small');
-  const total = c.posts.length + 3 + config.timbal.help;
-  for (let i = 0; i < total; i++) {
-    soldiers.push(await createSoldier(scene, { side: 'coronela' }));
-    if (note && i % 10 === 0) note.textContent = `Mustering the Coronela… ${i} of ${total}`;
-  }
+  for (let i = 0; i < c.posts.length + 3 + config.timbal.help; i++) soldiers.push(await createSoldier(scene, { side: 'coronela' }));
 
   let sinceShot = 10;
   const squad = {

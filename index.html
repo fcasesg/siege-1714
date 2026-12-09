@@ -7,25 +7,6 @@
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #05070b; }
       canvas { display: block; }
-      #loading {
-        position: fixed;
-        inset: 0;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 14px;
-        background: #0b0f16;
-        color: #e8dcc4;
-        font: 600 34px Georgia, serif;
-        letter-spacing: 0.04em;
-        z-index: 50;
-      }
-      #loading small {
-        font: 400 16px Georgia, serif;
-        opacity: 0.75;
-        letter-spacing: 0;
-      }
       #fps {
         position: fixed; top: 8px; left: 8px; padding: 4px 8px;
         font: 12px/1.2 ui-monospace, Menlo, monospace;
@@ -91,7 +72,6 @@
     </style>
   </head>
   <body>
-    <div id="loading">Siege 1714<small>Mustering the defenders…</small></div>
     <div id="fps">-- fps</div>
     <div id="wound"></div>
     <div id="fury"></div>

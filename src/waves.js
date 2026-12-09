@@ -10,11 +10,7 @@ export async function createWaves(scene, breach) {
   const soldiers = [];
   // A few more than can fight at once, so that fresh men can come in while the fallen still lie there.
   const most = c.growth[c.growth.length - 1][1];
-  const note = document.querySelector('#loading small');
-  for (let i = 0; i < most + 6; i++) {
-    soldiers.push(await createSoldier(scene));
-    if (note && i % 10 === 0) note.textContent = `Mustering the Bourbon army… ${i} of ${most + 6}`;
-  }
+  for (let i = 0; i < most + 6; i++) soldiers.push(await createSoldier(scene));
   // (The pool is made at the start: making soldiers mid-fight would cause a stutter.)
   // The firing line: musketeers who stay outside the wall behind their gabions for the
   // whole fight. They shoot only at a man who comes out past the breach.
@@ -205,7 +201,7 @@ export async function createWaves(scene, breach) {
           ]);
         }
         free.counted = false;
-        waves.nextIn = Math.max(c.fastest, c.spacing - waves.strength() * 0.004); // they pour in faster as the assault grows
+        waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
       }
 
       // A few men always hunt the hero, wherever he goes in the streets, so the fight

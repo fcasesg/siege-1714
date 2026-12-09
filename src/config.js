@@ -139,25 +139,24 @@ export const config = {
   // The assault: soldiers keep coming through the breach without a break. As one
   // falls another comes in, and the number on the field at once grows as time passes.
   waves: {
-    first: 30, // soldiers on the field at the start
+    first: 3, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 100], [30, 160], [60, 220], [120, 320], [200, 420], [300, 500]],
+    growth: [[0, 10], [30, 16], [60, 22], [120, 32], [200, 42], [300, 50]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
     backFrom: 120,
     backShare: 0, // share of new men who come from behind, once they do (off: they could only appear at the barricade)
     firstDelay: 1, // seconds before the first men come in
     spacing: 0.6, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
-    fastest: 0.05, // ...down to this, when the assault is at its height
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
     strikers: 3, // how many may be thrusting at the hero at the same moment at the start
-    strikersPer: 30, // one more may strike at once for every this many more soldiers on the field
+    strikersPer: 3, // one more may strike at once for every this many more soldiers on the field
     shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
     aimWorst: 0.1, // at the start: about 6 degrees either side, so most shots miss a moving man
-    aimImprove: 0.0018, // how much steadier they get each time their number grows
+    aimImprove: 0.018, // how much steadier they get each time their number grows
     aimBest: 0.025, // the steadiest they ever get
     pursuers: 3, // this many Bourbons always hunt the hero, wherever he goes
     startBack: 20, // how far beyond the wall the soldiers start their run
@@ -241,10 +240,8 @@ export const config = {
     // square and the gabions by the cannon first, then a second line across the square.
     posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0], [-7.4, 4.8], [5.6, -1.2],
       [-9.5, 9], [9.5, 9], [-2, 10], [3, 10.5], [-6, 13], [6.5, 13], [0, 14.5], [-10, 4],
-      [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5],
-      // ...then rank after rank filling the back of the square.
-      ...Array.from({ length: 10 * 17 }, (_, i) => [-11.2 + (i % 17) * 1.4, 5.6 + Math.floor(i / 17) * 1.4])],
-    base: 40, // militia at the very start, with no Bourbons yet
+      [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5]],
+    base: 4, // militia at the very start, with no Bourbons yet
     ratio: 0.4, // then this many more for each Bourbon on the field (two for every five)
     spawnClear: 14, // fresh men never appear closer than this to the hero, in metres
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
@@ -279,16 +276,7 @@ export const config = {
   // and for a few seconds he is faster and hits harder. Called `fury` in the code.
   // Crowds: how the many soldiers are kept affordable to draw and to run.
   crowd: {
-    fullDetail: 9, // soldiers closer than this to the hero are drawn as themselves; beyond, in the crowd batch
-    closeUp: 14, // at most this many men, the nearest to the hero, are drawn as themselves
-    bars: 24, // health bars show over this many men nearest the hero
-    capacity: 700, // most men of one uniform the crowd batch can draw
-    musketTriangles: 300, // and his musket to this many
-    thinError: 0.025, // but no corner moves more than this share of his height in the thinning (about 4 cm)
-    nearRanks: 40, // the nearest this many men in the crowd keep the careful lighter body; everyone further off, the heavily thinned one
-    farBodyTriangles: 1200, // a far man's body
-    farMusketTriangles: 120, // and his musket
-    farThinError: 0.05, // about 9 cm: invisible on a man a few dozen pixels tall
+    fullDetail: 9, // soldiers closer than this to the hero (and camera) get the full body
     lightKeep: 0.1, // the lighter body keeps this share of the vertices
     lightHouse: 0.15, // the houses behind the edges keep this share of their vertices
   },

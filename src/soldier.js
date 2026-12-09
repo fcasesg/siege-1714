@@ -1,9 +1,8 @@
 import * as THREE from 'three';
 import { config } from './config.js';
-import { loadCharacter, addContactShadow, addLowDetail } from './character.js';
+import { loadCharacter, addContactShadow, addLowDetail, setDetail } from './character.js';
 import { loadMusket, holdInBothHands } from './weapons.js';
-import { rayToBox, lineBlocked, collidersIn } from './geometry.js';
-import { crowdKind, crowdShadow } from './crowd.js';
+import { rayToBox, lineBlocked } from './geometry.js';
 
 // The Bourbon line infantryman (off-white coat, red cuffs, black tricorn).
 // He advances on the hero, stops, draws back and lunges with the bayonet.
@@ -16,10 +15,8 @@ const RELOAD = 'Standing_Reload';
 const RETREAT = 'Walk_Backward_While_Shooting'; // stepping back with the musket up
 
 // Push a round body back out of any solid box it has walked into.
-const nearBoxes = [];
-const wallBoxes = [];
 function pushOut(position, radius, colliders) {
-  for (const box of collidersIn(colliders, position.x - radius, position.z - radius, position.x + radius, position.z + radius, nearBoxes)) {
+  for (const box of colliders) {
     if (box.heroOnly) continue;
     const nx = Math.max(box.minX, Math.min(position.x, box.maxX));
     const nz = Math.max(box.minZ, Math.min(position.z, box.maxZ));
@@ -72,22 +69,6 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   });
   holdInBothHands(character, musket);
   const musketRest = musket.position.clone(); // where it sits in his hand when not thrusting
-  // Away from the hero he is drawn in the crowd (crowd.js); close to him, as himself.
-  const kind = await crowdKind(file, character, musket, scene);
-  let inCrowd = false;
-  const crowdMatrix = new THREE.Matrix4();
-  function joinCrowd(join) {
-    if (join === inCrowd) return;
-    inCrowd = join;
-    if (join) group.remove(character.model);
-    else {
-      group.add(character.model);
-      character.update(0);
-    }
-    contactShadow.setVisible(!join && group.visible);
-  }
-  guard(0);
-  character.update(0);
   let animWait = 0; // animation time saved up while he is updated less often (out of sight)
   let thrust = 0; // how far the musket is pushed forward through his hands right now
   const muzzle = new THREE.Vector3();
@@ -151,7 +132,6 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
     onFire: null, // set by the game: called with the muzzle position and direction when he shoots
     timer: 0, // time left in the current windup, lunge or recovery
     rest: 1, // time before he may attack again
-    rank: Infinity, // his place in order of distance from the hero (set by the game each frame)
     struck: false, // whether this lunge has already wounded the hero
     lean: 0, // how far he is leaning back (-) or forward (+)
     flash: 0, // time left glowing pale after a hit
@@ -213,7 +193,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       group.rotation.y = 0;
       character.stand();
       group.visible = true;
-      contactShadow.setVisible(!inCrowd);
+      contactShadow.setVisible(true);
       guard(0);
     },
     // Take him off the field (also clears away his body).
@@ -240,19 +220,9 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       thrust += (wantThrust - thrust) * (1 - Math.exp(-(soldier.state === 'lunge' ? 30 : 8) * dt));
       musket.position.copy(musketRest);
       musket.translateX(thrust);
-      bar.visible = soldier.alive && !soldier.sentry && soldier.rank < config.crowd.bars;
-      if (bar.visible) drawBar();
-      if (!inCrowd) {
-        contactShadow.update();
-        return;
-      }
-      if (!group.visible) return;
-      group.updateMatrix();
-      character.model.updateMatrix();
-      crowdMatrix.multiplyMatrices(group.matrix, character.model.matrix);
-      const action = character.current();
-      if (action) kind.push(crowdMatrix, action.getClip().name, action.time, soldier.rank > config.crowd.nearRanks);
-      crowdShadow(soldier.position.x, soldier.position.z);
+      bar.visible = soldier.alive && !soldier.sentry;
+      drawBar();
+      contactShadow.update();
     },
     step(dt, hero, colliders) {
       const heroPosition = hero.position;
@@ -264,12 +234,9 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       const far = Math.hypot(hero.position.x - soldier.position.x, hero.position.z - soldier.position.z) > 22;
       // Full detail only close to the player's hero (the camera follows him); a lighter body beyond.
       const fromViewer = Math.hypot(viewer.x - soldier.position.x, viewer.z - soldier.position.z);
-      // Only the nearest few men to the hero are drawn as themselves; the rest, in the crowd.
-      joinCrowd(!(soldier.rank < config.crowd.closeUp && fromViewer < config.crowd.fullDetail));
-      if (inCrowd) {
-        character.advance(animWait);
-        animWait = 0;
-      } else if ((soldier.inView && !settled && !far) || animWait > (settled ? 0.5 : far && soldier.inView ? 0.03 : 0.045)) {
+      if (fromViewer < config.crowd.fullDetail) setDetail(character.model, true);
+      else if (fromViewer > config.crowd.fullDetail + 1.5) setDetail(character.model, false);
+      if ((soldier.inView && !settled && !far) || animWait > (settled ? 0.5 : far && soldier.inView ? 0.03 : 0.045)) {
         character.update(animWait);
         animWait = 0;
       }
@@ -284,7 +251,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       for (const m of materials) m.emissive.setScalar(glow);
       if (!soldier.alive) {
         soldier.deadFor += dt; // his body lies where it fell until the next wave
-        if (!inCrowd) character.settle(dt);
+        character.settle(dt);
         return;
       }
       if (soldier.reacting > 0) {
@@ -353,11 +320,8 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
           const line = soldier.facing + (Math.random() * 2 - 1) * stray;
           const dirX = -Math.sin(line);
           const dirZ = -Math.cos(line);
-          if (inCrowd) muzzle.set(soldier.position.x + dirX * 0.9, 1.45, soldier.position.z + dirZ * 0.9);
-          else {
-            musket.updateWorldMatrix(true, false);
-            musket.localToWorld(muzzle.set(0.53, 0.03, 0));
-          }
+          musket.updateWorldMatrix(true, false);
+          musket.localToWorld(muzzle.set(0.53, 0.03, 0));
           if (soldier.onFire) soldier.onFire(muzzle, dirX, dirZ);
           // The ball flies straight along his aim and strikes the first thing in its way:
           // a wall, another soldier (crossfire), cover the hero is crouched behind, or the hero.
@@ -466,7 +430,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       const wallBetween = () => {
         const dirX = toHeroX / (distance || 1);
         const dirZ = toHeroZ / (distance || 1);
-        for (const box of collidersIn(colliders, soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, wallBoxes)) {
+        for (const box of colliders) {
           if (box.heroOnly || box.low || box.stone) continue;
           const cut = rayToBox(soldier.position.x, soldier.position.z, dirX, dirZ, box);
           if (cut && cut.near < distance) return true;

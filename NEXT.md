@@ -170,9 +170,3 @@ Pass criteria (judged by owner after playing)
 
 ## Web version (added 2026-12-09)
 Live at https://fcasesg.github.io/siege-1714/ (GitHub Pages, served from the gh-pages branch). Asset paths in src are relative (assets/..., no leading slash) so the game works under /siege-1714/. To update the live site: `npx vite build --base=./`, then push the contents of dist/ (plus an empty .nojekyll) to the gh-pages branch.
-
-## Crowd rendering (Dec 2026)
-- src/crowd.js: every soldier except the 14 nearest the hero is drawn in instanced batches (one per uniform, two tiers). Animations are baked once per model file into a bone-matrix texture; the vertex shader poses each man from his row. Near tier = the careful simplified body; far tier = per-bone/per-texture-patch sloppy simplification.
-- Soldiers in the crowd detach their skeleton model (no bone updates) and advance animation time with character.advance().
-- Tuning in config.crowd (closeUp, bars, nearRanks, thin errors, capacity). Colliders are looked up through a 4 m grid (geometry.js collidersIn).
-- Numbers are 10x: waves.growth up to 500, militia posts ~190. Pool creation takes ~15 s (loading screen shows progress).

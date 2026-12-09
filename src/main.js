@@ -15,7 +15,6 @@ import { createMusic } from './music.js';
 import { createPickupFx } from './pickupfx.js';
 import { createNav } from './nav.js';
 import { viewer } from './soldier.js';
-import { crowdBegin, crowdEnd, rankCrowd } from './crowd.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -46,7 +45,6 @@ allies.home = toSquare;
 waves.friends = allies.soldiers;
 allies.restart(waves.strength());
 const everyone = [...enemies, ...allies.soldiers]; // all who can be caught by a cannonball
-const ranked = [...everyone, ...waves.sentries]; // everyone drawn on the field, nearest first
 const rig = createFollowCamera();
 allies.camera = rig.camera; // fresh militia appear only where it is not looking
 rig.snapTo(hero.position);
@@ -387,12 +385,8 @@ function step() {
   if (intro.t >= 0) {
     // The opening plays: nobody fights yet.
     hero.update(dt, stillInput, rig.yaw, arena.colliders, enemies, allies.soldiers);
-    viewer.copy(hero.position);
-    rankCrowd(ranked, hero.position.x, hero.position.z);
-    crowdBegin();
     for (const e of waves.sentries) e.update(dt, hero, arena.colliders);
     allies.update(dt, 0, hero, arena.colliders, waves.strength());
-    crowdEnd();
     bombard.update(dt, 0, hero, enemies, onImpact, false);
     updateIntro(dt);
     input.endFrame();
@@ -403,13 +397,10 @@ function step() {
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies, allies.soldiers);
   toHero.update(dt, hero.position.x, hero.position.z);
   viewer.copy(hero.position);
-  rankCrowd(ranked, hero.position.x, hero.position.z);
-  crowdBegin();
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
   allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
-  crowdEnd();
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   drops.update(fightDt, waves.time, hero, pickUp);
   pickupFx.update(dt, hero, hero.sandals);
@@ -436,5 +427,4 @@ startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-document.getElementById('loading')?.remove();
 window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops, pickUp, music, nav, toHero };
