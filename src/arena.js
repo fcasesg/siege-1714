@@ -180,13 +180,13 @@ export async function createArena(scene) {
   }
   // Choose houses to fill a stretch of street, then widen or narrow them all
   // slightly so the row ends exactly where it should, with no gap.
-  function row(length, damagedAtStart, first = null) {
+  function row(length, damagedAtStart, first = null, houses = HOUSES) {
     const list = [];
     let total = 0;
     let last = null;
     while (total < length - 2.5) {
       let name;
-      const pool = list.length < damagedAtStart ? DAMAGED : HOUSES;
+      const pool = list.length < damagedAtStart ? DAMAGED : houses;
       do name = pick(pool); while (name === last && pool.length > 1);
       if (first && list.length === 0) name = first;
       last = name;
@@ -213,36 +213,53 @@ export async function createArena(scene) {
   for (const side of [-1, 1]) {
     let x = street / 2;
     // The house on the street corner shows its side wall, so use one whose sides are clean.
-    for (const { name, len } of row(a.width / 2 - x, 0, side < 0 ? 'house_merchant_a' : 'house_merchant_b')) {
+    // The row runs on past the corner, behind the side row, so the crack where the two
+    // rows meet shows a house wall instead of sky.
+    for (const { name, len } of row(a.width / 2 + 6 - x, 0, side < 0 ? 'house_merchant_a' : 'house_merchant_b')) {
       house(side * (x + len / 2), backZ, Math.PI, name, len);
       x += len;
     }
   }
 
-  // The street behind the barricade: houses line both sides all the way to the
-  // houses closing its far end, so no sky shows down the gaps beside it.
-  {
-    const cornerDeep = Math.max(...['house_merchant_a', 'house_merchant_b'].map((n) => sizeOf(n).z * scaleFor(n)));
-    const from = backZ + cornerDeep - 0.5;
-    const to = backZ + 13;
-    for (const side of [-1, 1]) {
-      let z = from;
-      for (const { name, len } of row(to - from, 0)) {
-        house(side * (street / 2), z + len / 2, -side * (Math.PI / 2), name, len);
-        z += len;
-      }
+  // --- The streets behind ------------------------------------------------------
+  // The square is one opening in a whole quarter of houses. Behind every row there is
+  // a lane and another row facing it, so any gap between houses shows more houses,
+  // never sky. The houses further back are the lighter models, to keep the frame rate.
+  const LIGHT = ['house_artisan_a', 'house_artisan_b'];
+  const deepOf = (n) => sizeOf(n).z * scaleFor(n);
+  const deepest = Math.max(...[...HOUSES, ...DAMAGED].map(deepOf));
+  const lane = 4.5;
+  const crossZ = backZ + deepest + 0.5; // a lane running across, behind the back row
+  const far = backZ + 48; // the street runs on into the fog
+  const sideFar = a.width / 2 + deepest + lane; // the fronts of the rows behind the side rows
+  // A run of houses along a line, filling it from `from` to `to`.
+  function run(from, to, place, houses = LIGHT) {
+    if (to - from < 3) return;
+    let t = from;
+    for (const { name, len } of row(to - from, 0, null, houses)) {
+      place(t + len / 2, name, len);
+      t += len;
     }
   }
-
-  // A house closes the far end of the street, so it does not open onto empty sky.
-  // Three of them side by side at their natural width, so none is stretched and
-  // no sky shows past their edges from anywhere in the square.
+  const cornerDeep = Math.max(...['house_merchant_a', 'house_merchant_b'].map(deepOf));
+  for (const side of [-1, 1]) {
+    const faceIn = -side * (Math.PI / 2);
+    // The street behind the barricade: houses on both sides, with a gap where the lane
+    // crosses it, then on into the fog.
+    run(backZ + cornerDeep - 0.5, crossZ, (z, n, len) => house(side * (street / 2), z, faceIn, n, len), HOUSES);
+    run(crossZ + lane, far, (z, n, len) => house(side * (street / 2), z, faceIn, n, len));
+    // The far side of the lane across: houses facing back towards the square.
+    run(street / 2 + deepest, sideFar, (x, n, len) => house(side * x, crossZ + lane, Math.PI, n, len));
+    // Behind each side row: a lane, and a row facing it, from the city wall to past the lane across.
+    run(sideStart, crossZ + lane + deepest, (z, n, len) => house(side * sideFar, z, faceIn, n, len));
+  }
+  // A house closes the street far off in the fog, so it does not end in empty sky.
   {
-    const names = ['house_artisan_b', 'house_merchant_b', 'house_merchant_a'];
+    const names = ['house_artisan_b', 'house_artisan_a', 'house_artisan_b'];
     const widths = names.map((n) => sizeOf(n).x * scaleFor(n));
     let x = -widths.reduce((sum, w) => sum + w, 0) / 2;
     names.forEach((n, i) => {
-      house(x + widths[i] / 2, backZ + 13, Math.PI, n, widths[i]);
+      house(x + widths[i] / 2, far, Math.PI, n, widths[i]);
       x += widths[i];
     });
   }
@@ -309,15 +326,34 @@ export async function createArena(scene) {
     ruins.push(end);
     // The model is only finished on its front, so a second copy, turned to face out,
     // gives the outside of the breach its own crumbled face and fallen stone.
-    ruins.push(placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
-      { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ }));
+    const outer = placeModel('wall_broken_end', side * (wayThrough + endWidth / 2), wallZ - sink - 1.2, k * Math.max(dims.x, dims.y, dims.z),
+      { mirror: side < 0, turn: Math.PI, solid: false, squeeze, squeezeZ });
+    ruins.push(outer);
+    // The fallen stone spills further than the wall's own block, into the square and
+    // out of it: solid too (all but its thin toe), leaving only the way through clear.
+    const inner = new THREE.Box3().setFromObject(end);
+    const out = new THREE.Box3().setFromObject(outer);
+    colliders.push({
+      minX: side < 0 ? -wallStart - 1 : wayThrough, maxX: side < 0 ? -wayThrough : wallStart + 1,
+      minZ: wallZ - (wallZ - out.min.z) * 0.8, maxZ: wallZ + (inner.max.z - wallZ) * 0.8,
+      low: true,
+    });
   }
 
   // Fallen stone heaped against the outside of the breach: the slope the attackers
   // climb to reach the gap. Each heap rises towards the wall, one either side of the way up.
   for (const side of [-1, 1]) {
-    ruins.push(placeModel('rubble_slope', side * (wayThrough + 2.4), wallZ - a.wallThickness / 2 - 3.2, 7.5,
-      { turn: Math.PI + side * 0.12, mirror: side > 0, solid: false }));
+    const heap = placeModel('rubble_slope', side * (wayThrough + 2.4), wallZ - a.wallThickness / 2 - 3.2, 7.5,
+      { turn: Math.PI + side * 0.12, mirror: side > 0, solid: false });
+    ruins.push(heap);
+    // Solid as well (all but its thin toe), but never across the way up between the two heaps.
+    const b = new THREE.Box3().setFromObject(heap);
+    const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2;
+    const hx = ((b.max.x - b.min.x) / 2) * 0.8, hz = ((b.max.z - b.min.z) / 2) * 0.8;
+    colliders.push({
+      minX: side < 0 ? cx - hx : Math.max(cx - hx, wayThrough), maxX: side < 0 ? Math.min(cx + hx, -wayThrough) : cx + hx,
+      minZ: cz - hz, maxZ: cz + hz, low: true,
+    });
   }
 
   // A second barricade thrown up inside the square, facing the breach: cover to crouch behind.

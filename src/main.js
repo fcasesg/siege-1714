@@ -11,6 +11,8 @@ import { createBombardment } from './bombard.js';
 import { createAllies } from './allies.js';
 import { createDrops } from './drops.js';
 import { loadModel } from './models.js';
+import { createMusic } from './music.js';
+import { createPickupFx } from './pickupfx.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -108,8 +110,16 @@ function updateFury() {
 
 // What fallen Bourbons leave behind, and what picking each up does.
 const drops = createDrops(scene);
-function pickUp(kind, name) {
-  showCall(name);
+const pickupFx = createPickupFx(scene);
+const healthBar = document.getElementById('health');
+function pickUp(kind) {
+  // Shown, not written: each kind has its own effect (see pickupfx.js).
+  pickupFx.play(kind, hero, { radius: config.timbal.radius });
+  if (kind === 'porro') {
+    healthBar.classList.remove('healed');
+    void healthBar.offsetWidth; // restart the glow
+    healthBar.classList.add('healed');
+  }
   if (kind === 'porro') hero.heal(config.porro.heal);
   else if (kind === 'espardenyes') hero.sandals = config.espardenyes.lasts;
   else if (kind === 'timbal') {
@@ -224,6 +234,7 @@ function restart() {
   allies.restart(waves.strength());
   bombard.reset();
   drops.reset();
+  music.restart();
   recentKills = [];
   Object.assign(hard, { bars: 0, kills: 0, armed: true });
   startIntro();
@@ -350,6 +361,11 @@ function frame() {
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
+  music.update(dt, {
+    playing: !paused && intro.t < 0 && hero.alive,
+    fast: (hero.fury > 0 ? config.fury.speed : 1) * (hero.sandals > 0 ? config.espardenyes.speed : 1),
+    assault: waves.time,
+  });
   if (paused) {
     input.endFrame(); // clicks and keys pressed while paused do not carry into the fight
     renderer.render(scene, rig.camera);
@@ -378,6 +394,7 @@ function step() {
   allies.update(fightDt, waves.time, hero, arena.colliders, waves.strength());
   bombard.update(fightDt, waves.time, hero, everyone, onImpact);
   drops.update(fightDt, waves.time, hero, pickUp);
+  pickupFx.update(dt, hero, hero.sandals);
   updateFury();
   updateHud(dt);
   blood.update(dt);
@@ -396,8 +413,9 @@ function step() {
     fpsTimer = 0;
   }
 }
+const music = createMusic();
 startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops, pickUp, music };

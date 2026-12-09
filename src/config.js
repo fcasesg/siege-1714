@@ -184,14 +184,14 @@ export const config = {
     length: 0.8, // metres, butt to the top of the head
     gripFromButt: 0.25, // how far up the handle from the butt his hand is, in the file's units (it is 1.9 long)
     clip: 'Heavy_Hammer_Swing',
-    speed: 1.5,
-    start: 0.7, // where the wind-up starts in the animation
+    speed: 2.6, // was 1.5: the chop now lands in about a fifth of a second
+    start: 0.95, // where the wind-up starts in the animation (later = shorter wind-up)
     hit: 1.55, // the moment the blade comes down (measured from the hand's speed)
     end: 1.83,
-    damage: 4, // a soldier has 6: two chops, or one in Fury
-    range: 2.3,
-    arc: 1.2,
-    knockback: 1.4,
+    damage: 6, // a soldier has 6: one chop kills
+    range: 2.6,
+    arc: 1.5,
+    knockback: 2.2,
   },
   // The trabuc (blunderbuss): a few blasts of shot in a wide cone.
   trabuc: {
@@ -268,6 +268,14 @@ export const config = {
   },
   // "Desperta ferro!" (awake, iron!), the Almogàvers' battle cry: cut men down fast enough
   // and for a few seconds he is faster and hits harder. Called `fury` in the code.
+  // The music (Els Segadors): plays faster, at the same pitch, when the hero is quicker.
+  music: {
+    volume: 0.35,
+    withSpeed: 0.6, // how much of the hero's extra speed shows in the music (Fury 1.25 gives about 1.15x)
+    withAssault: 0.08, // how much faster it gets as the assault grows...
+    buildOver: 300, // ...over this many seconds
+    fastest: 1.3,
+  },
   fury: {
     kills: 5, // this many kills...
     within: 8, // ...within this many seconds sets it off

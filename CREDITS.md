@@ -51,3 +51,9 @@ Made by the project owner the same way (concept picture, then Meshy image-to-3D,
 | Barricade | barricade.glb | Across the street at the back of the square |
 | Gabions | gabions.glb | Defenders' gun position facing the breach |
 | Cannon | cannon.glb | Behind the gabions |
+
+## Music
+
+| Used for | Source | Licence |
+|---|---|---|
+| Els Segadors, played during the assault (`public/assets/audio/els_segadors.m4a`, converted from the original Ogg) | [Wikimedia Commons: File:Els_Segadors.ogg](https://commons.wikimedia.org/wiki/File:Els_Segadors.ogg) | Free for any use with attribution to the copyright holder: Generalitat de Catalunya |

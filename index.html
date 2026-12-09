@@ -27,6 +27,8 @@
       #furybar i, #health i { display: block; height: 100%; width: 0; }
       #furybar i { background: #8f7a2c; transition: width 0.2s, background 0.3s; }
       #health i { background: #a3201a; transition: width 0.15s; }
+      #health.healed { animation: healed 0.9s ease-out; }
+      @keyframes healed { 0% { box-shadow: 0 0 0 1px rgba(0,0,0,0.7), 0 0 18px 6px rgba(255,150,90,0.9); } 100% { box-shadow: 0 0 0 1px rgba(0,0,0,0.7), 0 0 0 0 rgba(255,150,90,0); } }
       #senyera {
         position: fixed; left: 316px; bottom: 21px; width: 30px; height: 21px; pointer-events: none;
         background: #e0b832; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7);
@@ -78,7 +80,7 @@
     <div id="wave"></div>
     <div id="call"></div>
     <div id="fallen">You have fallen<span id="score"></span><small>Press R to stand again</small></div>
-    <div id="paused">Paused<button id="resume">Resume</button><button id="restart">Start again</button><small>P or Esc to pause · the Tuning panel works while paused</small></div>
+    <div id="paused">Paused<button id="resume">Resume</button><button id="restart">Start again</button><small>P or Esc to pause · M for music · the Tuning panel works while paused</small></div>
     <div id="hint">Click to take control · WASD to move · mouse to look · left click: cut · right click: spin · space: roll · C: crouch · P or Esc: pause</div>
     <script type="module" src="/src/main.js"></script>
   </body>
