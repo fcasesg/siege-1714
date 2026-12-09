@@ -207,6 +207,21 @@ function makeCharacter(gltf, turns, model) {
     update(dt) {
       mixer.update(dt);
     },
+    // Move the current animation on in time without posing the bones: for a man drawn
+    // in the crowd, whose pose is read from the recording instead.
+    advance(dt) {
+      const a = current;
+      if (!a || !a.enabled || a.paused || !a.timeScale) return;
+      const d = a.getClip().duration;
+      a.time += dt * a.timeScale;
+      if (a.loop === THREE.LoopOnce) {
+        if (a.time >= d) {
+          a.time = d;
+          if (a.clampWhenFinished) a.paused = true;
+          else a.enabled = false;
+        }
+      } else if (d > 0) a.time = ((a.time % d) + d) % d;
+    },
   };
   return character;
 }
