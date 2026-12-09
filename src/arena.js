@@ -300,10 +300,11 @@ export async function createArena(scene) {
     const b = front(pileA, pileB);
     const minZ = b.min.z + a.barricadeInset;
     colliders.push({ minX: -street / 2, maxX: passage.minX, minZ, maxZ: b.max.z, low: true });
-    // He can go through the gap into the street behind, as far as the end of the corner
-    // houses, where he is held: an unseen line across the whole street.
-    const stop = backZ + cornerDeep;
-    colliders.push({ minX: -street / 2 - 1, maxX: street / 2 + 1, minZ: stop - 0.5, maxZ: stop + 0.5, heroOnly: true });
+    // He can go through the gap and down the whole street behind, to the houses at its
+    // end. Only the openings of the lane across are closed to him, so he stays in the street.
+    for (const side of [-1, 1]) {
+      colliders.push({ minX: side > 0 ? street / 2 : -street / 2 - 1, maxX: side > 0 ? street / 2 + 1 : -street / 2, minZ: crossZ - 0.5, maxZ: crossZ + lane + 0.5, heroOnly: true });
+    }
   }
 
   // A second barricade across the mouth of the street to Santa Maria.
