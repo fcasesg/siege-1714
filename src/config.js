@@ -21,6 +21,9 @@ export const config = {
     wallThickness: 3.5,
     houseHeight: 13, // how tall the house models stand, in metres
     churchSize: 60, // Santa Maria del Mar's longest side, in metres
+    churchTurn: 1.59, // turned so its west front (the two towers) faces the square
+    churchHalfLength: 23.9, // from the middle of the model to its west front, in metres
+    churchGap: 3, // the open ground between the last houses and the church front
     skyLight: 2.6, // soft cold light from everywhere
     dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },

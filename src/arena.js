@@ -200,14 +200,20 @@ export async function createArena(scene) {
 
   const sideStart = wallZ + a.wallThickness / 2 + 0.2;
   const backZ = a.depth / 2;
-  for (const side of [-1, 1]) {
-    let z = sideStart;
-    // The houses nearest the wall took the bombardment.
-    for (const { name, len } of row(backZ + 7 - sideStart, 1)) {
+  // On the left, a street opens off the square towards Santa Maria del Mar: the side
+  // row (and the row behind it) breaks between these two lines.
+  const churchStreet = { from: 3.5, to: 8.5 };
+  const sideRow = (side, from, to, damaged) => {
+    let z = from;
+    for (const { name, len } of row(to - from, damaged)) {
       house(side * (a.width / 2), z + len / 2, -side * (Math.PI / 2), name, len);
       z += len;
     }
-  }
+  };
+  // The houses nearest the wall took the bombardment.
+  sideRow(1, sideStart, backZ + 7, 1);
+  sideRow(-1, sideStart, churchStreet.from, 1);
+  sideRow(-1, churchStreet.to, backZ + 7, 0);
   // Back row, with a street between the houses.
   const street = 5;
   for (const side of [-1, 1]) {
@@ -224,8 +230,7 @@ export async function createArena(scene) {
   // --- The streets behind ------------------------------------------------------
   // The square is one opening in a whole quarter of houses. Behind every row there is
   // a lane and another row facing it, so any gap between houses shows more houses,
-  // never sky. The houses further back are the lighter models, to keep the frame rate.
-  const LIGHT = ['house_artisan_a', 'house_artisan_b'];
+  // never sky.
   const deepOf = (n) => sizeOf(n).z * scaleFor(n);
   const deepest = Math.max(...[...HOUSES, ...DAMAGED].map(deepOf));
   const lane = 4.5;
@@ -233,7 +238,7 @@ export async function createArena(scene) {
   const far = backZ + 48; // the street runs on into the fog
   const sideFar = a.width / 2 + deepest + lane; // the fronts of the rows behind the side rows
   // A run of houses along a line, filling it from `from` to `to`.
-  function run(from, to, place, houses = LIGHT) {
+  function run(from, to, place, houses = HOUSES) {
     if (to - from < 3) return;
     let t = from;
     for (const { name, len } of row(to - from, 0, null, houses)) {
@@ -251,11 +256,16 @@ export async function createArena(scene) {
     // The far side of the lane across: houses facing back towards the square.
     run(street / 2 + deepest, sideFar, (x, n, len) => house(side * x, crossZ + lane, Math.PI, n, len));
     // Behind each side row: a lane, and a row facing it, from the city wall to past the lane across.
-    run(sideStart, crossZ + lane + deepest, (z, n, len) => house(side * sideFar, z, faceIn, n, len));
+    const outer = (z, n, len) => house(side * sideFar, z, faceIn, n, len);
+    if (side > 0) run(sideStart, crossZ + lane + deepest, outer);
+    else {
+      run(sideStart, churchStreet.from, outer);
+      run(churchStreet.to, crossZ + lane + deepest, outer);
+    }
   }
   // A house closes the street far off in the fog, so it does not end in empty sky.
   {
-    const names = ['house_artisan_b', 'house_artisan_a', 'house_artisan_b'];
+    const names = ['house_merchant_a', 'house_artisan_b', 'house_merchant_b'];
     const widths = names.map((n) => sizeOf(n).x * scaleFor(n));
     let x = -widths.reduce((sum, w) => sum + w, 0) / 2;
     names.forEach((n, i) => {
@@ -274,6 +284,19 @@ export async function createArena(scene) {
   pileB.rotation.x = -0.12;
   pileB.rotation.z = -0.07;
   pileB.position.y = -0.12;
+
+  // A second barricade across the mouth of the street to Santa Maria.
+  {
+    const mid = (churchStreet.from + churchStreet.to) / 2;
+    const w = churchStreet.to - churchStreet.from;
+    const x = -a.width / 2 - 0.6;
+    colliders.push({ minX: x - 1.6, maxX: x + 1.4, minZ: churchStreet.from, maxZ: churchStreet.to, low: true });
+    const pile = placeModel('barricade', x, mid, w + 1.4, { turn: Math.PI / 2 + 0.08, mirror: true, solid: false });
+    pile.rotation.x = 0.04;
+    const pile2 = placeModel('barricade', x + 1.0, mid - 0.6, w * 0.7, { turn: Math.PI / 2 - 0.5, solid: false });
+    pile2.rotation.z = -0.1;
+    pile2.position.y = -0.12;
+  }
 
   // Helpers for larger structures.
   const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
@@ -364,10 +387,13 @@ export async function createArena(scene) {
   placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
   placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: -Math.PI / 2 }); // muzzle towards the breach
 
-  // Santa Maria del Mar on the skyline to the south-west, behind the houses: the owner's
-  // model, its front turned towards the square. Far off and seen above the roofs only.
+  // Santa Maria del Mar closes the street that opens off the left of the square: the
+  // owner's model, its west front with the two towers facing straight down the street.
+  // Its body runs on away from the square, and it shows above the roofs too.
   {
-    const church = placeModel('santa_maria_del_mar', -30, 46, config.arena.churchSize, { turn: Math.PI + 0.5, solid: false });
+    const mid = (churchStreet.from + churchStreet.to) / 2;
+    const facadeX = -(sideFar + deepest + a.churchGap);
+    const church = placeModel('santa_maria_del_mar', facadeX - a.churchHalfLength, mid, config.arena.churchSize, { turn: a.churchTurn, solid: false });
     church.traverse((o) => {
       if (o.isMesh) o.castShadow = false;
     });

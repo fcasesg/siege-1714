@@ -12,6 +12,16 @@ export async function createHero(scene) {
   scene.add(group);
 
   const character = await loadCharacter('assets/models/segador.glb');
+
+  // Always draw him: the off-screen test uses a bound around his resting pose, and when the
+
+  // camera is as close as in the opening shot it can wrongly skip his body while his sickles still show.
+
+  character.model.traverse((o) => {
+
+    if (o.isSkinnedMesh) o.frustumCulled = false;
+
+  });
   character.model.rotation.y = Math.PI; // the file faces the other way from the game's "forward"
   group.add(character.model);
   character.play('Idle_4');
