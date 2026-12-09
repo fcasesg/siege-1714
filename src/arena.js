@@ -407,7 +407,7 @@ export async function createArena(scene) {
   // cover to fall back to, and posts that split the charge, not walls across the way.
   placeModel('barricade', 8, wallZ + 27, 3.6, { turn: -0.35, mirror: true });
   placeModel('barricade', -8.5, wallZ + 31, 3.4, { turn: 0.4 });
-  placeModel('barricade', 1.5, wallZ + 33, 3.2, { turn: -0.1 });
+  placeModel('barricade', -1, wallZ + 26.5, 3.2, { turn: -0.1 });
 
   // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
   placeModel('gabions', 6.5, wallZ + 17, 3.4);
