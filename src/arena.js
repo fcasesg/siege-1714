@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { config } from './config.js';
 import { loadSurfaces, surfaceMaterial, boxGeometry } from './textures.js';
 import { loadModel } from './models.js';
+import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
 
 // The Santa Clara breach, seen from inside the city: a small square in the old
 // town. North (negative z) is the broken city wall; enemies will come through
@@ -44,13 +45,29 @@ export async function createArena(scene) {
       o.material.needsUpdate = true;
     });
   }
+  // Lighter copies of the houses, for the rows behind the edges of the quarter: they are
+  // only ever glimpsed far off through a crack, so a sixth of the triangles is plenty.
+  const lightModels = {};
+  await Promise.all([...HOUSES, ...DAMAGED].map(async (name) => {
+    const copy = models[name].clone();
+    copy.userData.box = models[name].userData.box;
+    const meshes = [];
+    copy.traverse((o) => {
+      if (o.isMesh) meshes.push(o);
+    });
+    for (const o of meshes) {
+      const count = o.geometry.attributes.position.count;
+      o.geometry = await new SimplifyModifier().modify(o.geometry, Math.floor(count * (1 - config.crowd.lightHouse)));
+    }
+    lightModels[name] = copy;
+  }));
   // Size of a model as it comes in the file (they are all about 1 unit along their longest side).
   const sizeOf = (name) => models[name].userData.box.getSize(new THREE.Vector3());
   // A copy of a model, stretched to (sx, sy, sz), standing on the ground, centred
   // left to right, with its front face on the line z = 0 of whatever it is put in.
-  function modelCopy(name, sx, sy, sz, parent) {
+  function modelCopy(name, sx, sy, sz, parent, light = false) {
     const box = models[name].userData.box;
-    const copy = models[name].clone();
+    const copy = (light ? lightModels : models)[name].clone();
     copy.scale.set(sx, sy, sz);
     copy.position.set((-(box.max.x + box.min.x) / 2) * sx, -box.min.y * sy, -box.max.z * sz);
     parent.add(copy);
@@ -154,7 +171,7 @@ export async function createArena(scene) {
   // size stops the hero and the camera.
   // Models come in different sizes, so each is scaled to stand the same height.
   const scaleFor = (name) => a.houseHeight / sizeOf(name).y;
-  function house(x, z, turn, name, len) {
+  function house(x, z, turn, name, len, light = false) {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = turn;
@@ -166,7 +183,7 @@ export async function createArena(scene) {
     const k = scaleFor(name);
     // Ruined houses have ragged edges that leave a gap beside them, so they overlap more.
     const overlap = DAMAGED.includes(name) ? 1.14 : 1.05;
-    const copy = modelCopy(name, (flip * len * overlap) / size.x, k, k, g);
+    const copy = modelCopy(name, (flip * len * overlap) / size.x, k, k, g, light);
     // The detailed house throws no shadow itself: drawing all its triangles a second
     // time for the shadow halved the frame rate. The plain block below casts it instead.
     copy.traverse((o) => {
@@ -458,6 +475,24 @@ export async function createArena(scene) {
     run(north - deepest, south + deepest, (z, n, len) => house(b.min.x - 8, z, Math.PI / 2, n, len));
     // ...and a second row behind those, so a crack between two shows another house.
     run(north - deepest - 4, south + deepest + 4, (z, n, len) => house(b.min.x - 8 - deepest - 0.5, z, Math.PI / 2, n, len));
+    // --- Behind the edges of the quarter ---
+    // Wherever the hero's streets end at a row of houses, a lane and a second row stand
+    // behind that row, so a crack between two houses shows another house, never sky.
+    const back = deepest + lane; // from a row's fronts to the fronts of the row behind it
+    const wide = b.min.x - 8 - 2 * deepest - 4; // past the far end of the church streets
+    // Behind the houses along the church's north and south streets (north stops at the city wall).
+    run(wide, -50, (x, n, len) => house(x, north - back, 0, n, len, true));
+    run(wide, behind, (x, n, len) => house(x, south + back, Math.PI, n, len, true));
+    for (const side of [-1, 1]) {
+      // Behind the street beyond the barricade, from past the lane across to the far houses.
+      run(crossZ + lane + deepest, far + 2 * deepest + 1, (z, n, len) => house(side * (street / 2 + back), z, -side * (Math.PI / 2), n, len, true));
+      // Behind the far side of the lane across.
+      run(street / 2 + back + deepest, sideFar + back, (x, n, len) => house(side * x, crossZ + lane + back, Math.PI, n, len, true));
+    }
+    // A row across the far end, closing the lanes behind the street beyond the barricade.
+    run(-(sideFar + back + deepest), sideFar + back + deepest, (x, n, len) => house(x, far + 2 * deepest + 1, Math.PI, n, len, true));
+    // Behind the outer row on the right (on the left, the church square is behind it).
+    run(sideStart, crossZ + lane + back + deepest, (z, n, len) => house(sideFar + back, z, -Math.PI / 2, n, len, true));
     spots.push(
       new THREE.Vector3(behind - a.churchSquare / 2, 0, mid + 4), // the church square
       new THREE.Vector3(b.min.x + 6, 0, north + a.churchLane / 2 + 0.5), // the street along its north side

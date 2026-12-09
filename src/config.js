@@ -278,6 +278,7 @@ export const config = {
   crowd: {
     fullDetail: 9, // soldiers closer than this to the hero (and camera) get the full body
     lightKeep: 0.1, // the lighter body keeps this share of the vertices
+    lightHouse: 0.15, // the houses behind the edges keep this share of their vertices
   },
   // Finding the way through the streets (nav.js).
   nav: {
