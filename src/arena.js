@@ -300,7 +300,9 @@ export async function createArena(scene) {
     const b = front(pileA, pileB);
     const minZ = b.min.z + a.barricadeInset;
     colliders.push({ minX: -street / 2, maxX: passage.minX, minZ, maxZ: b.max.z, low: true });
-    colliders.push({ minX: passage.minX, maxX: passage.maxX, minZ, maxZ: b.max.z, heroOnly: true });
+    // In the gap itself there is no timber to stop at: he can step into the passage,
+    // but is held at its far end, where the barricade ends.
+    colliders.push({ minX: passage.minX, maxX: passage.maxX, minZ: b.max.z - 0.4, maxZ: b.max.z + 0.6, heroOnly: true });
   }
 
   // A second barricade across the mouth of the street to Santa Maria.
