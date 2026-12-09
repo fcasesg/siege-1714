@@ -188,9 +188,12 @@ export async function createWaves(scene, breach) {
           ]);
         } else {
           // He starts out of sight beyond the battery and runs in through the middle of the breach.
-          const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - c.startBack);
+          // If the hero has come out through the breach, they start far off in the fog instead.
+          const outside = hero.position.z < breach.z;
+          const start = new THREE.Vector3((Math.random() - 0.5) * 3, 0, breach.z - (outside ? c.startBackOutside : c.startBack));
           const lane = (Math.random() - 0.5) * config.arena.breachPath * 0.4; // single file through the narrow way
           free.spawn(start, [
+            new THREE.Vector3((Math.random() - 0.5) * 2, 0, breach.z - c.startBack), // through the gap between the gabions
             new THREE.Vector3(lane, 0, breach.z - 4),
             new THREE.Vector3(lane, 0, breach.z + 3.5),
             new THREE.Vector3((Math.random() - 0.5) * 9, 0, breach.z + 7 + Math.random() * 3),

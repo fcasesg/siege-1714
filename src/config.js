@@ -145,7 +145,7 @@ export const config = {
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
     backFrom: 120,
-    backShare: 0.35, // share of new men who come from behind, once they do
+    backShare: 0, // share of new men who come from behind, once they do (off: they could only appear at the barricade)
     firstDelay: 1, // seconds before the first men come in
     spacing: 0.6, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
@@ -158,6 +158,7 @@ export const config = {
     aimImprove: 0.018, // how much steadier they get each time their number grows
     aimBest: 0.025, // the steadiest they ever get
     startBack: 20, // how far beyond the wall the soldiers start their run
+    startBackOutside: 65, // ...and when the hero is outside the wall himself, far off in the fog, so he never sees them appear
     // The firing line outside the wall: they never come in, and shoot only at a man who comes out.
     sentries: {
       posts: [-9.5, -5.6, 5.6, 9.5], // where they stand along the battery, left to right
@@ -271,13 +272,9 @@ export const config = {
   },
   // "Desperta ferro!" (awake, iron!), the Almogàvers' battle cry: cut men down fast enough
   // and for a few seconds he is faster and hits harder. Called `fury` in the code.
-  // The music (Els Segadors): plays faster, at the same pitch, when the hero is quicker.
+  // The music (Els Segadors).
   music: {
     volume: 0.35,
-    withSpeed: 0.6, // how much of the hero's extra speed shows in the music (Fury 1.25 gives about 1.15x)
-    withAssault: 0.08, // how much faster it gets as the assault grows...
-    buildOver: 300, // ...over this many seconds
-    fastest: 1.3,
   },
   fury: {
     kills: 5, // this many kills...

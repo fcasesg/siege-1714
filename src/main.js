@@ -361,11 +361,7 @@ function frame() {
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); // never simulate more than 1/20 s at once
 
-  music.update(dt, {
-    playing: !paused && intro.t < 0 && hero.alive,
-    fast: (hero.fury > 0 ? config.fury.speed : 1) * (hero.sandals > 0 ? config.espardenyes.speed : 1),
-    assault: waves.time,
-  });
+  music.update(dt, { playing: !paused && intro.t < 0 && hero.alive });
   if (paused) {
     input.endFrame(); // clicks and keys pressed while paused do not carry into the fight
     renderer.render(scene, rig.camera);
