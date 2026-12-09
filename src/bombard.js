@@ -63,7 +63,7 @@ export function createBombardment(scene, area, colliders = []) {
     stoneGeometry.computeVertexNormals();
   }
   // The wall's own pale sandstone (a darker stone photo rendered the rocks black in this light).
-  const stoneTexture = new THREE.TextureLoader().load('/assets/textures/large_sandstone_blocks_01_diff.jpg');
+  const stoneTexture = new THREE.TextureLoader().load('assets/textures/large_sandstone_blocks_01_diff.jpg');
   stoneTexture.colorSpace = THREE.SRGBColorSpace;
   const stoneMaterial = new THREE.MeshStandardMaterial({ map: stoneTexture, color: 0xe6d8c0, roughness: 0.95 });
   const MAX_STONES = 220;

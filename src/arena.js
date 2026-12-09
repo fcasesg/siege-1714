@@ -632,7 +632,7 @@ function createFire(scene, position, size, castShadow, rand) {
 // the ground and stays solid; its sky fades out into the game's own sky.
 async function addPanorama(scene, wallZ) {
   const c = config.panorama;
-  const texture = await new THREE.TextureLoader().loadAsync('/assets/textures/panorama.jpg');
+  const texture = await new THREE.TextureLoader().loadAsync('assets/textures/panorama.jpg');
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
   const arc = c.spread * c.radius; // the picture's width laid round the curve

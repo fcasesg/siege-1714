@@ -1,42 +1,39 @@
 # Siege 1714
 
-A third-person hack-and-slash browser game, set during an alternate-history siege of Barcelona in 1714. You hold the breach in the city wall against endless waves of Bourbon infantry, under cannon fire, for as long as you can.
+**Play in your browser: https://fcasesg.github.io/siege-1714/**
 
-This is a personal project. I am a product manager, not a game developer, and built it by directing AI coding agents (Claude Code) in small steps. I used it to learn how far AI can take a non-engineer on a real 3D project. I made the characters, weapons and props myself with image generation and Meshy (image to 3D, rigging and animation).
+[English](#english) · [Català](#català) · [Español](#español)
 
-## What is in it
+## English
 
-- An opening cutscene where a mine blows the wall in, then an endless assault that builds to 50 soldiers
-- Melee combat with two sickles, a four-cut combo, a spinning power move and a dodge roll
-- Soldiers that run, fire volleys, thrust with bayonets and go round cover rather than through it
-- A bombardment with warning shadows, flying stone and camera shake
-- A "Fury" mode after five quick kills, and allied militia who join as you hold out
-- A score screen (soldiers fallen and time held), with your best kept in the browser
-- Performance tuning: compressed textures, cheaper shadows, reduced animation updates off screen and resolution that adapts to the frame rate
+Barcelona, 1714. The wall has been blown open. Hold the breach against the Bourbon army for as long as you can.
 
-## Controls
+A personal project. I am a product manager, not a game developer: I built it by directing AI coding agents, and made the characters myself with AI tools.
 
-- WASD to move
-- Left click (or J) for the combo
-- Right click (or K) for the spinning power move
-- Space to dodge roll
-- P or Esc to pause
+Play on a laptop or desktop with keyboard and mouse. The first load takes a few seconds.
 
-## Run it locally
+**Controls:** WASD to move · left click to attack · right click for a spin attack · Space to dodge · P to pause
 
-You need Node.js.
+## Català
 
-```
-npm install
-npm run dev
-```
+Barcelona, 1714. La muralla ha caigut. Defensa la bretxa contra l'exèrcit borbònic tant de temps com puguis.
 
-Then open the address Vite prints, usually http://localhost:5173.
+Un projecte personal. Soc product manager, no desenvolupador de videojocs: l'he fet dirigint agents de programació amb IA, i he creat jo mateix els personatges amb eines d'IA.
 
-## Built with
+Juga des d'un portàtil o ordinador amb teclat i ratolí. La primera càrrega triga uns segons.
 
-- three.js for 3D rendering, Vite for the build, lil-gui for the live tuning panel
-- Claude Code for the code, directed through plain-language plans and playtest feedback
-- Meshy for characters, weapons and props; Poly Haven for surface textures (CC0)
+**Controls:** WASD per moure't · clic esquerre per atacar · clic dret per a l'atac giratori · Espai per esquivar · P per pausar
 
-Every downloaded asset and its licence is listed in [CREDITS.md](CREDITS.md). `NEXT.md` is the running handover log between AI sessions, kept as it was written.
+## Español
+
+Barcelona, 1714. La muralla ha caído. Defiende la brecha contra el ejército borbónico tanto tiempo como puedas.
+
+Un proyecto personal. Soy product manager, no desarrollador de videojuegos: lo he hecho dirigiendo agentes de programación con IA, y he creado yo mismo los personajes con herramientas de IA.
+
+Juega desde un portátil u ordenador con teclado y ratón. La primera carga tarda unos segundos.
+
+**Controles:** WASD para moverte · clic izquierdo para atacar · clic derecho para el ataque giratorio · Espacio para esquivar · P para pausar
+
+---
+
+Built with three.js and Vite. Asset sources and licences in [CREDITS.md](CREDITS.md). To run the code locally: `npm install`, then `npm run dev`.

@@ -8,7 +8,7 @@ const cache = new Map();
 
 export async function loadModel(name) {
   if (!cache.has(name)) {
-    cache.set(name, loader.loadAsync(`/assets/models/${name}.glb`).then((gltf) => {
+    cache.set(name, loader.loadAsync(`assets/models/${name}.glb`).then((gltf) => {
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;

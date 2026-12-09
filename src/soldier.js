@@ -41,7 +41,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   // The militia come in several uniforms (one model file each); each man is one of them at random.
   const looks = config.allies.models;
   const file = side === 'coronela' ? looks[Math.floor(Math.random() * looks.length)] : 'bourbon_infantryman';
-  const character = await loadCharacter(`/assets/models/${file}.glb`, { castShadow: false });
+  const character = await loadCharacter(`assets/models/${file}.glb`, { castShadow: false });
   character.model.rotation.y = Math.PI;
   // Some files name an animation with "_inplace" on the end; answer to the plain name too.
   for (const name of Object.keys(character.actions)) {

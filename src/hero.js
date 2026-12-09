@@ -11,7 +11,7 @@ export async function createHero(scene) {
   const group = new THREE.Group();
   scene.add(group);
 
-  const character = await loadCharacter('/assets/models/segador.glb');
+  const character = await loadCharacter('assets/models/segador.glb');
   character.model.rotation.y = Math.PI; // the file faces the other way from the game's "forward"
   group.add(character.model);
   character.play('Idle_4');

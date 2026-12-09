@@ -18,8 +18,8 @@ export async function loadSurfaces() {
   await Promise.all(
     Object.entries(FILES).map(async ([key, name]) => {
       const [map, normalMap] = await Promise.all([
-        loader.loadAsync(`/assets/textures/${name}_diff.jpg`),
-        loader.loadAsync(`/assets/textures/${name}_nor.jpg`),
+        loader.loadAsync(`assets/textures/${name}_diff.jpg`),
+        loader.loadAsync(`assets/textures/${name}_nor.jpg`),
       ]);
       for (const t of [map, normalMap]) {
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
