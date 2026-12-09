@@ -113,6 +113,8 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
     inView: true, // whether the player can see him; unseen soldiers attack less often
     squad: null, // set by the wave director: decides who may strike or shoot right now
     route: [], // spots he must run through first (the way in through the breach)
+    nav: null, // set by the game: (x, z, foe) => which way to head to reach the foe through the streets, or null
+    navHome: null, // set by the game for the militia: (x, z) => which way to head for the square
     sentry: false, // one of the firing line outside the wall: he holds his post and only shoots
     blocked: 0, // how long something has been in his way
     detour: 0, // time left going round an obstacle
@@ -179,6 +181,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       soldier.order = null;
       soldier.wasInLine = false;
       soldier.route = route.map((p) => p.clone());
+      soldier.pursuer = false;
       soldier.sentry = sentry;
       soldier.blocked = 0;
       soldier.detour = 0;
@@ -492,12 +495,18 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
         if (Math.hypot(gx, gz) < 0.9) soldier.route.shift();
         if (distance < 3) soldier.route.length = 0;
         if (soldier.route.length) {
-          // He comes in at a full run.
+          // He comes in at a full run. A militiaman coming up from the streets finds his
+          // way to the square round the houses, then goes straight to his spot.
           if (soldier.state !== 'enter') {
             soldier.state = 'enter';
             character.play(ADVANCE, { fade: 0.2, speed: c.enterSpeed / RUN_SPEED });
           }
-          run(Math.atan2(-gx, -gz), c.enterSpeed * dt);
+          let heading = Math.atan2(-gx, -gz);
+          if (soldier.navHome && lineBlocked(soldier.position.x, soldier.position.z, next.x, next.z, colliders)) {
+            const h = soldier.navHome(soldier.position.x, soldier.position.z);
+            if (h !== null) heading = h;
+          }
+          run(heading, c.enterSpeed * dt);
           return;
         }
       }
@@ -530,7 +539,8 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
         && lineBlocked(soldier.position.x, soldier.position.z, heroPosition.x, heroPosition.z, colliders);
       // He shoots when the hero is too far off to charge, or when he is close but behind
       // cover: then the musket ball goes over it, unless the hero is crouched right behind.
-      if (heroAlive && (distance > c.shot.range || (behindCover && soldier.loaded)) && !wallBetween()) {
+      // Beyond a musket's real reach he does not stand and shoot: he comes after the hero.
+      if (heroAlive && distance < c.shot.farthest && (distance > c.shot.range || (behindCover && soldier.loaded)) && !wallBetween()) {
         // Too far to charge: shoot if the musket is loaded, otherwise load it.
         if (Math.abs(diff) > 0.5) {
           face(4);
@@ -553,9 +563,15 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       // so he keeps coming and goes round it rather than thrusting at the cover.
       const coverBetween = behindCover && distance < c.attackRange + 1.5;
       if (heroAlive && (distance > c.attackRange || coverBetween)) {
-        // Advance on him at a run, going round anything in the way.
+        // Advance on him at a run. With a house or a barricade in the way he finds his
+        // way round through the streets (see nav.js), instead of pressing into the wall.
+        let heading = want;
+        if (soldier.nav && (coverBetween || behindCover || distance > c.shot.farthest || wallBetween())) {
+          const h = soldier.nav(soldier.position.x, soldier.position.z, hero);
+          if (h !== null) heading = h;
+        }
         running();
-        run(want, coverBetween ? c.walkSpeed * dt : Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05));
+        run(heading, heading !== want || coverBetween ? c.walkSpeed * dt : Math.min(c.walkSpeed * dt, distance - c.attackRange + 0.05));
         return;
       }
       if (heroAlive && distance < c.attackRange - 0.8) {

@@ -158,6 +158,7 @@ export const config = {
     aimWorst: 0.1, // at the start: about 6 degrees either side, so most shots miss a moving man
     aimImprove: 0.018, // how much steadier they get each time their number grows
     aimBest: 0.025, // the steadiest they ever get
+    pursuers: 3, // this many Bourbons always hunt the hero, wherever he goes
     startBack: 20, // how far beyond the wall the soldiers start their run
     startBackOutside: 65, // ...and when the hero is outside the wall himself, far off in the fog, so he never sees them appear
     // The firing line outside the wall: they never come in, and shoot only at a man who comes out.
@@ -242,6 +243,7 @@ export const config = {
       [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5]],
     base: 4, // militia at the very start, with no Bourbons yet
     ratio: 0.4, // then this many more for each Bourbon on the field (two for every five)
+    spawnClear: 14, // fresh men never appear closer than this to the hero, in metres
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
     reinforce: [5, 15], // seconds before a fallen man is replaced, at the start and at the latest
     slowestBy: 300, // seconds into the assault when replacements are slowest
@@ -272,6 +274,11 @@ export const config = {
   },
   // "Desperta ferro!" (awake, iron!), the Almogàvers' battle cry: cut men down fast enough
   // and for a few seconds he is faster and hits harder. Called `fury` in the code.
+  // Finding the way through the streets (nav.js).
+  nav: {
+    refresh: 0.4, // seconds between updates of the way to the hero
+    bounds: { minX: -130, maxX: 45, minZ: -48, maxZ: 75 }, // the part of the town worked out
+  },
   // The music (Els Segadors).
   music: {
     volume: 0.35,
@@ -306,6 +313,7 @@ export const config = {
     thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
     // His musket shot, used when the hero is too far off to charge.
     shot: {
+      farthest: 30, // beyond this many metres he does not shoot but comes after the hero
       range: 9, // he fires only when the hero is further away than this
       aimTime: 1.5, // seconds he takes aim before firing: the warning
       lockTime: 0.3, // for this long before the shot his aim no longer follows the hero

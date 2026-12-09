@@ -48,6 +48,7 @@ export async function createWaves(scene, breach) {
     // Each fights whoever is nearest: the hero or a militiaman (the hero counts a little nearer).
     s.chooseFoe = (hero) => {
       if (s.order) return hero.alive ? hero : null; // a man in the volley line aims at the hero only
+      if (s.pursuer) return hero.alive ? hero : null; // a hunter goes after the hero wherever he is
       let best = hero.alive ? hero : null;
       let bestD = best ? Math.hypot(hero.position.x - s.position.x, hero.position.z - s.position.z) * 0.8 : Infinity;
       for (const f of waves.friends) {
@@ -201,6 +202,16 @@ export async function createWaves(scene, breach) {
         }
         free.counted = false;
         waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
+      }
+
+      // A few men always hunt the hero, wherever he goes in the streets, so the fight
+      // follows him and nobody is left standing about: the nearest free men are picked.
+      const hunting = soldiers.filter((s) => s.active && s.alive && s.pursuer).length;
+      if (hunting < c.pursuers && hero.alive) {
+        const free = soldiers
+          .filter((s) => s.active && s.alive && !s.pursuer && !s.order && !s.route.length)
+          .sort((a, b) => Math.hypot(a.position.x - hero.position.x, a.position.z - hero.position.z) - Math.hypot(b.position.x - hero.position.x, b.position.z - hero.position.z));
+        for (const s of free.slice(0, c.pursuers - hunting)) s.pursuer = true;
       }
 
       updateVolley(dt, hero);

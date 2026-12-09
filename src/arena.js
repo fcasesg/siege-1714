@@ -203,6 +203,7 @@ export async function createArena(scene) {
   // On the left, a street opens off the square towards Santa Maria del Mar: the side
   // row (and the row behind it) breaks between these two lines.
   const churchStreet = { from: 3.5, to: 8.5 };
+  const spots = []; // out-of-the-way places in the streets where militia reinforcements may appear
   const sideRow = (side, from, to, damaged) => {
     let z = from;
     for (const { name, len } of row(to - from, damaged)) {
@@ -263,6 +264,14 @@ export async function createArena(scene) {
       run(churchStreet.to, crossZ + lane + deepest, outer);
     }
   }
+  for (const side of [-1, 1]) {
+    spots.push(
+      new THREE.Vector3(side * (sideFar - lane / 2), 0, -4), // the lanes behind the side rows
+      new THREE.Vector3(side * (sideFar - 2), 0, crossZ + lane / 2), // the ends of the lane across
+    );
+  }
+  spots.push(new THREE.Vector3(0, 0, far - 6)); // far down the street behind the barricade
+
   // A house closes the street far off in the fog, so it does not end in empty sky.
   {
     const names = ['house_merchant_a', 'house_artisan_b', 'house_merchant_b'];
@@ -309,13 +318,15 @@ export async function createArena(scene) {
     const mid = (churchStreet.from + churchStreet.to) / 2;
     const w = churchStreet.to - churchStreet.from;
     const x = -a.width / 2 - 0.6;
-    const pile = placeModel('barricade', x, mid, w + 1.4, { turn: Math.PI / 2 + 0.08, mirror: true, solid: false });
+    // A narrow way left open at the far end, for the militia, as in the back barricade.
+    const open = churchStreet.to - 1.3;
+    const pile = placeModel('barricade', x, (churchStreet.from + open) / 2, open - churchStreet.from + 0.6, { turn: Math.PI / 2 + 0.08, mirror: true, solid: false });
     pile.rotation.x = 0.04;
-    const pile2 = placeModel('barricade', x + 1.0, mid - 0.6, w * 0.7, { turn: Math.PI / 2 - 0.5, solid: false });
+    const pile2 = placeModel('barricade', x + 1.0, mid - 1.2, w * 0.55, { turn: Math.PI / 2 - 0.5, solid: false });
     pile2.rotation.z = -0.1;
     pile2.position.y = -0.12;
     const b = front(pile, pile2);
-    colliders.push({ minX: b.min.x, maxX: b.max.x - a.barricadeInset, minZ: churchStreet.from, maxZ: churchStreet.to, low: true });
+    colliders.push({ minX: b.min.x, maxX: b.max.x - a.barricadeInset, minZ: churchStreet.from, maxZ: open, low: true });
   }
 
   // Helpers for larger structures.
@@ -429,7 +440,13 @@ export async function createArena(scene) {
     run(b.min.x - 8, behind, (x, n, len) => house(x, south, Math.PI, n, len));
     // The church is solid (its plan, roughly), and the far ends of its streets are closed.
     colliders.push({ minX: b.min.x + 1, maxX: b.max.x - 0.5, minZ: b.min.z + 1, maxZ: b.max.z - 1 });
-    colliders.push({ minX: b.min.x - 12, maxX: b.min.x - 7, minZ: north - 10, maxZ: south + 10, heroOnly: true });
+    // Houses across the far end, behind the church, facing it: the streets end in a house front.
+    run(north - deepest, south + deepest, (z, n, len) => house(b.min.x - 8, z, Math.PI / 2, n, len));
+    spots.push(
+      new THREE.Vector3(behind - a.churchSquare / 2, 0, mid + 4), // the church square
+      new THREE.Vector3(b.min.x + 6, 0, north + a.churchLane / 2 + 0.5), // the street along its north side
+      new THREE.Vector3(b.min.x + 6, 0, south - a.churchLane / 2 - 0.5), // and its south side
+    );
   }
   // The edges of the quarter: where the lanes behind the side rows reach the city wall,
   // an unseen line stops the hero (not the soldiers), so he cannot wander out of the town.
@@ -536,16 +553,8 @@ export async function createArena(scene) {
       for (const r of ruins) r.visible = open;
     },
     heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),
-    // Where militia reinforcements start, out of sight in the lane behind the back row,
-    // and the way they come: down the street behind and through the gap in the barricade.
-    reinforcements: {
-      start: new THREE.Vector3(street / 2 + 3, 0, crossZ + lane / 2),
-      route: [
-        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, crossZ + lane / 2),
-        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, backZ + 3),
-        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, backZ - 2.5),
-      ],
-    },
+    // Places deep in the streets where militia reinforcements may appear (when unseen).
+    reinforcements: spots,
     breach: new THREE.Vector3(0, 0, wallZ), // the middle of the way in through the wall
     update(dt, time) {
       for (const fire of fires) fire.update(dt, time);

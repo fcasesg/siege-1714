@@ -13,6 +13,7 @@ import { createDrops } from './drops.js';
 import { loadModel } from './models.js';
 import { createMusic } from './music.js';
 import { createPickupFx } from './pickupfx.js';
+import { createNav } from './nav.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -32,10 +33,19 @@ const waves = await createWaves(scene, arena.breach);
 const enemies = waves.soldiers;
 // The Coronela militia, on the hero's side.
 const allies = await createAllies(scene, enemies, arena.reinforcements);
+// The way through the streets: Bourbons chasing the hero go round the houses to reach
+// him, and militia coming up from the streets find their way to the square.
+const nav = createNav(arena.colliders, config.nav.bounds);
+const toHero = nav.live();
+const toSquare = nav.fixed(0, 8);
+for (const e of enemies) e.nav = (x, z, foe) => (foe === hero ? toHero.heading(x, z) : null);
+for (const s of allies.soldiers) s.navHome = (x, z) => toSquare.heading(x, z);
+allies.home = toSquare;
 waves.friends = allies.soldiers;
 allies.restart(waves.strength());
 const everyone = [...enemies, ...allies.soldiers]; // all who can be caught by a cannonball
 const rig = createFollowCamera();
+allies.camera = rig.camera; // fresh militia appear only where it is not looking
 rig.snapTo(hero.position);
 const input = createInput(renderer.domElement);
 const blood = createBlood(scene);
@@ -384,6 +394,7 @@ function step() {
     return;
   }
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies, allies.soldiers);
+  toHero.update(dt, hero.position.x, hero.position.z);
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
@@ -414,4 +425,4 @@ startIntro();
 frame();
 
 // Handy for debugging from the browser console.
-window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops, pickUp, music };
+window.game = { scene, hero, rig, config, arena, renderer, enemies, input, blood, loadModel, restart, waves, setPaused, intro, bombard, allies, drops, pickUp, music, nav, toHero };
