@@ -8,7 +8,7 @@
 
 Barcelona, 1714. The wall has been blown open. Hold the breach against the Bourbon army for as long as you can.
 
-Made with Claude Code, ChatGPT and Meshy.
+Built with Claude Code. Characters made with ChatGPT and Meshy.
 
 Play on a laptop or desktop with keyboard and mouse. The first load takes a few seconds.
 
@@ -18,7 +18,7 @@ Play on a laptop or desktop with keyboard and mouse. The first load takes a few 
 
 Barcelona, 1714. La muralla ha caigut. Defensa la bretxa contra l'exèrcit borbònic tant de temps com puguis.
 
-Fet amb Claude Code, ChatGPT i Meshy.
+Fet amb Claude Code. Personatges creats amb ChatGPT i Meshy.
 
 Juga des d'un portàtil o ordinador amb teclat i ratolí. La primera càrrega triga uns segons.
 
@@ -28,7 +28,7 @@ Juga des d'un portàtil o ordinador amb teclat i ratolí. La primera càrrega tr
 
 Barcelona, 1714. La muralla ha caído. Defiende la brecha contra el ejército borbónico tanto tiempo como puedas.
 
-Hecho con Claude Code, ChatGPT y Meshy.
+Hecho con Claude Code. Personajes creados con ChatGPT y Meshy.
 
 Juega desde un portátil u ordenador con teclado y ratón. La primera carga tarda unos segundos.
 
