@@ -139,10 +139,10 @@ export const config = {
   // The assault: soldiers keep coming through the breach without a break. As one
   // falls another comes in, and the number on the field at once grows as time passes.
   waves: {
-    first: 3, // soldiers on the field at the start
+    first: 6, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 10], [30, 16], [60, 22], [120, 32], [200, 42], [300, 50]],
+    growth: [[0, 20], [30, 32], [60, 44], [120, 64], [200, 84], [300, 100]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
     backFrom: 120,
@@ -151,12 +151,12 @@ export const config = {
     spacing: 0.6, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
     strikers: 3, // how many may be thrusting at the hero at the same moment at the start
-    strikersPer: 3, // one more may strike at once for every this many more soldiers on the field
+    strikersPer: 6, // one more may strike at once for every this many more soldiers on the field
     shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
     aimWorst: 0.1, // at the start: about 6 degrees either side, so most shots miss a moving man
-    aimImprove: 0.018, // how much steadier they get each time their number grows
+    aimImprove: 0.009, // how much steadier they get each time their number grows
     aimBest: 0.025, // the steadiest they ever get
     pursuers: 3, // this many Bourbons always hunt the hero, wherever he goes
     startBack: 20, // how far beyond the wall the soldiers start their run
@@ -240,8 +240,11 @@ export const config = {
     // square and the gabions by the cannon first, then a second line across the square.
     posts: [[-6.3, 4.4], [-3.7, 4.4], [7.2, -1.3], [-5.0, 4.6], [2.3, -1.0], [-7.4, 4.8], [5.6, -1.2],
       [-9.5, 9], [9.5, 9], [-2, 10], [3, 10.5], [-6, 13], [6.5, 13], [0, 14.5], [-10, 4],
-      [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5]],
-    base: 4, // militia at the very start, with no Bourbons yet
+      [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5],
+      // ...then two more ranks across the back of the square.
+      [-10.5, 16.5], [-8, 16.5], [-5.5, 16.5], [-3, 16.5], [-0.5, 17.5], [2, 17.5], [4.5, 16.5], [7, 16.5], [9.5, 16.5], [11, 14.5],
+      [-11, 14.5], [-9, 18.5], [-6.5, 18.5], [-4, 18.5], [-1.5, 15], [1, 18.5], [3.5, 18.5], [6, 18.5], [8.5, 18.5], [10.5, 18.5], [0.5, 9]],
+    base: 8, // militia at the very start, with no Bourbons yet
     ratio: 0.4, // then this many more for each Bourbon on the field (two for every five)
     spawnClear: 14, // fresh men never appear closer than this to the hero, in metres
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet

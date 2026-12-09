@@ -201,7 +201,7 @@ export async function createWaves(scene, breach) {
           ]);
         }
         free.counted = false;
-        waves.nextIn = Math.max(0.45, c.spacing - waves.strength() * 0.04); // they pour in faster as the assault grows
+        waves.nextIn = Math.max(0.22, c.spacing - waves.strength() * 0.02); // they pour in faster as the assault grows
       }
 
       // A few men always hunt the hero, wherever he goes in the streets, so the fight
