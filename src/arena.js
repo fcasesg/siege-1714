@@ -278,8 +278,6 @@ export async function createArena(scene) {
   // A narrow way is left open against the right-hand houses, so the militia can come up
   // from the street behind: it stops only the hero (soldiers ignore hero-only walls).
   const passage = { minX: street / 2 - 1.3, maxX: street / 2 };
-  colliders.push({ minX: -street / 2, maxX: passage.minX, minZ: backZ - 1.4, maxZ: backZ + 2, low: true });
-  colliders.push({ minX: passage.minX, maxX: passage.maxX, minZ: backZ - 1.4, maxZ: backZ + 2, heroOnly: true });
   // One copy alone looks too neat, so a second, smaller one is thrown against it
   // at an angle, and both lean a little, as if piled up in a hurry.
   const pileA = placeModel('barricade', -0.85, backZ + 0.9, street - 0.2, { turn: 0.1, solid: false });
@@ -288,18 +286,35 @@ export async function createArena(scene) {
   pileB.rotation.x = -0.12;
   pileB.rotation.z = -0.07;
   pileB.position.y = -0.12;
+  // Solid from just inside the front of the actual pile (measured from its shape, not a
+  // box round the whole model), so he can walk right up to the timber.
+  const front = (...piles) => {
+    const b = new THREE.Box3();
+    for (const p of piles) {
+      p.updateWorldMatrix(true, true);
+      b.union(new THREE.Box3().setFromObject(p, true));
+    }
+    return b;
+  };
+  {
+    const b = front(pileA, pileB);
+    const minZ = b.min.z + a.barricadeInset;
+    colliders.push({ minX: -street / 2, maxX: passage.minX, minZ, maxZ: b.max.z, low: true });
+    colliders.push({ minX: passage.minX, maxX: passage.maxX, minZ, maxZ: b.max.z, heroOnly: true });
+  }
 
   // A second barricade across the mouth of the street to Santa Maria.
   {
     const mid = (churchStreet.from + churchStreet.to) / 2;
     const w = churchStreet.to - churchStreet.from;
     const x = -a.width / 2 - 0.6;
-    colliders.push({ minX: x - 1.6, maxX: x + 1.4, minZ: churchStreet.from, maxZ: churchStreet.to, low: true });
     const pile = placeModel('barricade', x, mid, w + 1.4, { turn: Math.PI / 2 + 0.08, mirror: true, solid: false });
     pile.rotation.x = 0.04;
     const pile2 = placeModel('barricade', x + 1.0, mid - 0.6, w * 0.7, { turn: Math.PI / 2 - 0.5, solid: false });
     pile2.rotation.z = -0.1;
     pile2.position.y = -0.12;
+    const b = front(pile, pile2);
+    colliders.push({ minX: b.min.x, maxX: b.max.x - a.barricadeInset, minZ: churchStreet.from, maxZ: churchStreet.to, low: true });
   }
 
   // Helpers for larger structures.

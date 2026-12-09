@@ -22,6 +22,7 @@ export const config = {
     houseHeight: 13, // how tall the house models stand, in metres
     churchSize: 60, // Santa Maria del Mar's longest side, in metres
     churchTurn: 1.59, // turned so its west front (the two towers) faces the square
+    barricadeInset: 0.35, // how far inside the front of a barricade's timber its solid edge sits, in metres
     churchSquare: 14, // the open square in front of the church, in metres
     churchLane: 5, // the width of the streets along its sides
     skyLight: 2.6, // soft cold light from everywhere
