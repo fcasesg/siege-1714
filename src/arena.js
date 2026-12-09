@@ -219,16 +219,19 @@ export async function createArena(scene) {
     }
   }
 
-  // The two back corners of the square, where the side row meets the back row: the
-  // house models do not meet cleanly there and leave a crack the camera could slip
-  // into, with sky showing through. A stone pier fills each corner and is solid.
-  const pierStone = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
-  for (const side of [-1, 1]) {
-    const pier = 2.2;
-    const inset = 0.7;
-    const block = add(boxGeometry(pier, a.houseHeight - 1, pier), pierStone,
-      side * (a.width / 2 - inset), (a.houseHeight - 1) / 2, backZ - inset);
-    makeSolid(block);
+  // The street behind the barricade: houses line both sides all the way to the
+  // houses closing its far end, so no sky shows down the gaps beside it.
+  {
+    const cornerDeep = Math.max(...['house_merchant_a', 'house_merchant_b'].map((n) => sizeOf(n).z * scaleFor(n)));
+    const from = backZ + cornerDeep - 0.5;
+    const to = backZ + 13;
+    for (const side of [-1, 1]) {
+      let z = from;
+      for (const { name, len } of row(to - from, 0)) {
+        house(side * (street / 2), z + len / 2, -side * (Math.PI / 2), name, len);
+        z += len;
+      }
+    }
   }
 
   // A house closes the far end of the street, so it does not open onto empty sky.
