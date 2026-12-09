@@ -167,3 +167,6 @@ Pass criteria (judged by owner after playing)
 2. Smooth, no lag.
 3. Fighting the waves is fun for 5 minutes.
 4. Record total cost from /cost here at the end.
+
+## Web version (added 2026-12-09)
+Live at https://fcasesg.github.io/siege-1714/ (GitHub Pages, served from the gh-pages branch). Asset paths in src are relative (assets/..., no leading slash) so the game works under /siege-1714/. To update the live site: `npx vite build --base=./`, then push the contents of dist/ (plus an empty .nojekyll) to the gh-pages branch.
