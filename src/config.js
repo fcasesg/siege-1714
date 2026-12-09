@@ -241,7 +241,6 @@ export const config = {
       [-4, 7.5], [4.5, 7], [-8, 11], [8.5, 11.5], [-1, 12.5], [2.5, 15.5]],
     base: 4, // militia at the very start, with no Bourbons yet
     ratio: 0.4, // then this many more for each Bourbon on the field (two for every five)
-    from: [0, 0, 17.2], // where fresh men come up from, by the street at the back
     leash: 26, // they fight Bourbons this close to their post (from the barricade, that reaches the breach): far off they shoot, close in they use the bayonet
     reinforce: [5, 15], // seconds before a fallen man is replaced, at the start and at the latest
     slowestBy: 300, // seconds into the assault when replacements are slowest

@@ -31,7 +31,7 @@ hero.position.copy(arena.heroStart);
 const waves = await createWaves(scene, arena.breach);
 const enemies = waves.soldiers;
 // The Coronela militia, on the hero's side.
-const allies = await createAllies(scene, enemies);
+const allies = await createAllies(scene, enemies, arena.reinforcements);
 waves.friends = allies.soldiers;
 allies.restart(waves.strength());
 const everyone = [...enemies, ...allies.soldiers]; // all who can be caught by a cannonball

@@ -7,7 +7,7 @@ import { createSoldier } from './soldier.js';
 // shoot at the Bourbons coming through the breach and meet them with the bayonet.
 // When one falls, another runs up from the street behind, though more slowly as
 // the assault goes on: in the end the militia cannot hold, and the square is lost.
-export async function createAllies(scene, enemies) {
+export async function createAllies(scene, enemies, way) {
   const c = config.allies;
   const soldiers = [];
   for (let i = 0; i < c.posts.length + 3 + config.timbal.help; i++) soldiers.push(await createSoldier(scene, { side: 'coronela' }));
@@ -26,7 +26,6 @@ export async function createAllies(scene, enemies) {
   // Which post each man holds, and when each empty post is filled again.
   const holder = c.posts.map(() => null);
   const refillIn = c.posts.map(() => 0);
-  const fromStreet = new THREE.Vector3(...c.from);
 
   for (const s of soldiers) {
     s.squad = squad;
@@ -47,11 +46,15 @@ export async function createAllies(scene, enemies) {
     };
   }
 
-  function send(postIndex, start) {
+  // A fresh man starts out of sight in the lane behind the houses and comes through the
+  // gap in the back barricade.
+  const fromLane = () => way.start.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2));
+  const lanePath = () => way.route.map((p) => p.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.4, 0, 0)));
+  function send(postIndex, start, route = []) {
     const s = soldiers.find((x) => !x.active);
     if (!s) return;
     const [x, z] = c.posts[postIndex];
-    s.spawn(start, [new THREE.Vector3(x, 0, z)]);
+    s.spawn(start, [...route, new THREE.Vector3(x, 0, z)]);
     s.post = new THREE.Vector3(x, 0, z);
     s.postFacing = 0; // facing the wall and the breach (0 faces -z, towards the wall)
     s.facing = 0;
@@ -67,7 +70,7 @@ export async function createAllies(scene, enemies) {
       for (let n = 0; n < count; n++) {
         const s = soldiers.find((x) => !x.active);
         if (!s) return;
-        s.spawn(fromStreet.clone().add(new THREE.Vector3((Math.random() - 0.5) * 3, 0, Math.random())));
+        s.spawn(fromLane(), lanePath());
         s.post = null;
         s.facing = 0;
         s.group.rotation.y = 0;
@@ -100,7 +103,7 @@ export async function createAllies(scene, enemies) {
           refillIn[i] = c.reinforce[0] + (c.reinforce[1] - c.reinforce[0]) * k;
         }
         refillIn[i] -= dt;
-        if (refillIn[i] <= 0 && hero.alive) send(i, fromStreet.clone().add(new THREE.Vector3((Math.random() - 0.5) * 2, 0, 0)));
+        if (refillIn[i] <= 0 && hero.alive) send(i, fromLane(), lanePath());
       }
       // Bodies are cleared after a while.
       for (const s of soldiers) {

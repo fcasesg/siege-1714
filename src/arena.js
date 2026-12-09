@@ -275,12 +275,16 @@ export async function createArena(scene) {
   }
 
   // Barricade across the street (the owner's model: cart, barrels and timber).
-  colliders.push({ minX: -street / 2, maxX: street / 2, minZ: backZ - 1.4, maxZ: backZ + 2, low: true });
+  // A narrow way is left open against the right-hand houses, so the militia can come up
+  // from the street behind: it stops only the hero (soldiers ignore hero-only walls).
+  const passage = { minX: street / 2 - 1.3, maxX: street / 2 };
+  colliders.push({ minX: -street / 2, maxX: passage.minX, minZ: backZ - 1.4, maxZ: backZ + 2, low: true });
+  colliders.push({ minX: passage.minX, maxX: passage.maxX, minZ: backZ - 1.4, maxZ: backZ + 2, heroOnly: true });
   // One copy alone looks too neat, so a second, smaller one is thrown against it
   // at an angle, and both lean a little, as if piled up in a hurry.
-  const pileA = placeModel('barricade', -0.3, backZ + 0.9, street + 1.4, { turn: 0.1, solid: false });
+  const pileA = placeModel('barricade', -0.85, backZ + 0.9, street - 0.2, { turn: 0.1, solid: false });
   pileA.rotation.z = 0.04;
-  const pileB = placeModel('barricade', 0.9, backZ - 0.2, street * 0.75, { turn: -0.45, mirror: true, solid: false });
+  const pileB = placeModel('barricade', -0.6, backZ - 0.2, street * 0.6, { turn: -0.45, mirror: true, solid: false });
   pileB.rotation.x = -0.12;
   pileB.rotation.z = -0.07;
   pileB.position.y = -0.12;
@@ -507,6 +511,16 @@ export async function createArena(scene) {
       for (const r of ruins) r.visible = open;
     },
     heroStart: new THREE.Vector3(0, 0, a.depth / 2 - 7),
+    // Where militia reinforcements start, out of sight in the lane behind the back row,
+    // and the way they come: down the street behind and through the gap in the barricade.
+    reinforcements: {
+      start: new THREE.Vector3(street / 2 + 3, 0, crossZ + lane / 2),
+      route: [
+        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, crossZ + lane / 2),
+        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, backZ + 3),
+        new THREE.Vector3((passage.minX + passage.maxX) / 2, 0, backZ - 2.5),
+      ],
+    },
     breach: new THREE.Vector3(0, 0, wallZ), // the middle of the way in through the wall
     update(dt, time) {
       for (const fire of fires) fire.update(dt, time);
