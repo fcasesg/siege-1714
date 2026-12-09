@@ -308,18 +308,7 @@ export async function createArena(scene) {
     });
   }
 
-  // Barricade across the street (the owner's model: cart, barrels and timber).
-  // A narrow way is left open against the right-hand houses, so the militia can come up
-  // from the street behind: it stops only the hero (soldiers ignore hero-only walls).
-  const passage = { minX: street / 2 - 1.3, maxX: street / 2 };
-  // One copy alone looks too neat, so a second, smaller one is thrown against it
-  // at an angle, and both lean a little, as if piled up in a hurry.
-  const pileA = placeModel('barricade', -0.85, backZ + 0.9, street - 0.2, { turn: 0.1, solid: false });
-  pileA.rotation.z = 0.04;
-  const pileB = placeModel('barricade', -0.6, backZ - 0.2, street * 0.6, { turn: -0.45, mirror: true, solid: false });
-  pileB.rotation.x = -0.12;
-  pileB.rotation.z = -0.07;
-  pileB.position.y = -0.12;
+  // The streets off the square are left open: the fight can spill into them.
   // Solid from just inside the front of the actual pile (measured from its shape, not a
   // box round the whole model), so he can walk right up to the timber.
   const front = (...piles) => {
@@ -330,29 +319,6 @@ export async function createArena(scene) {
     }
     return b;
   };
-  {
-    const b = front(pileA, pileB);
-    const minZ = b.min.z + a.barricadeInset;
-    colliders.push({ minX: -street / 2, maxX: passage.minX, minZ, maxZ: b.max.z, low: true });
-    // He can go through the gap and explore the streets behind; the edges of the quarter
-    // are closed further down (see 'The edges of the quarter').
-  }
-
-  // A second barricade across the mouth of the street to Santa Maria.
-  {
-    const mid = (churchStreet.from + churchStreet.to) / 2;
-    const w = churchStreet.to - churchStreet.from;
-    const x = -a.width / 2 - 0.6;
-    // A narrow way left open at the far end, for the militia, as in the back barricade.
-    const open = churchStreet.to - 1.3;
-    const pile = placeModel('barricade', x, (churchStreet.from + open) / 2, open - churchStreet.from + 0.6, { turn: Math.PI / 2 + 0.08, mirror: true, solid: false });
-    pile.rotation.x = 0.04;
-    const pile2 = placeModel('barricade', x + 1.0, mid - 1.2, w * 0.55, { turn: Math.PI / 2 - 0.5, solid: false });
-    pile2.rotation.z = -0.1;
-    pile2.position.y = -0.12;
-    const b = front(pile, pile2);
-    colliders.push({ minX: b.min.x, maxX: b.max.x - a.barricadeInset, minZ: churchStreet.from, maxZ: open, low: true });
-  }
 
   // Helpers for larger structures.
   const stoneFine = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
@@ -437,6 +403,11 @@ export async function createArena(scene) {
 
   // A second barricade thrown up inside the square, facing the breach: cover to crouch behind.
   placeModel('barricade', -5, wallZ + 22, 5.5, { turn: 0.08 });
+  // Two more short pieces standing free in the square, with room to go round each:
+  // cover to fall back to, and posts that split the charge, not walls across the way.
+  placeModel('barricade', 8, wallZ + 27, 3.6, { turn: -0.35, mirror: true });
+  placeModel('barricade', -8.5, wallZ + 31, 3.4, { turn: 0.4 });
+  placeModel('barricade', 1.5, wallZ + 33, 3.2, { turn: -0.1 });
 
   // The defenders' gun position, facing the breach: a cannon behind wicker gabions.
   placeModel('gabions', 6.5, wallZ + 17, 3.4);

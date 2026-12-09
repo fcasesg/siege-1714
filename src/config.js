@@ -57,8 +57,8 @@ export const config = {
     turnSpeed: 14, // how fast the hero turns to face where he moves
     radius: 0.4,
     health: 100,
-    regenDelay: 4, // seconds without being hit before his health starts to come back
-    regenRate: 9, // health regained per second after that
+    regenDelay: 6, // seconds without being hit before his health starts to come back
+    regenRate: 5, // health regained per second after that
     crouch: 'CrouchLookAroundBow', // his crouching animation: down low, looking about
     hurtTime: 0.4, // seconds he staggers after a wound, unable to act
     hurtShield: 0.8, // seconds after a wound in which he cannot be wounded again
@@ -142,7 +142,7 @@ export const config = {
     first: 6, // soldiers on the field at the start
     // How many are on the field at once as the assault goes on: [seconds, soldiers].
     // It climbs steadily between these points and never stops: total carnage by the end.
-    growth: [[0, 20], [30, 32], [60, 44], [120, 64], [200, 84], [300, 100]],
+    growth: [[0, 24], [30, 40], [60, 56], [120, 80], [200, 105], [300, 130]],
     // From this many seconds in, the city has fallen elsewhere: some come in from the
     // street behind the square too (only when the player is not looking that way).
     backFrom: 120,
@@ -150,8 +150,8 @@ export const config = {
     firstDelay: 1, // seconds before the first men come in
     spacing: 0.6, // least seconds between one soldier and the next coming through (shrinks as numbers grow)
     bodies: 7, // seconds a fallen soldier lies before he is cleared away
-    strikers: 3, // how many may be thrusting at the hero at the same moment at the start
-    strikersPer: 6, // one more may strike at once for every this many more soldiers on the field
+    strikers: 4, // how many may be thrusting at the hero at the same moment at the start
+    strikersPer: 4, // one more may strike at once for every this many more soldiers on the field
     shotGap: 2.2, // least seconds between one soldier's shot and the next soldier taking aim
     elbowRoom: 1.1, // how close together they may stand
     // How badly they shoot, as the widest angle (in radians) a ball can stray from the aim.
@@ -316,7 +316,7 @@ export const config = {
     lungeSpeed: 6.5, // how fast he drives forward in the lunge
     reach: 1.9, // how far in front of him the bayonet wounds
     aim: 0.45, // half-width of the thrust in radians (about 25 degrees each side)
-    damage: 14, // of the hero's 100 health
+    damage: 20, // of the hero's 100 health
     recover: 0.8, // seconds he is off balance after a thrust: the moment to hit him
     rest: [0.3, 0.9], // shortest and longest pause before he attacks again
     thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
@@ -328,7 +328,7 @@ export const config = {
       aimTime: 1.5, // seconds he takes aim before firing: the warning
       lockTime: 0.3, // for this long before the shot his aim no longer follows the hero
       spread: 0.55, // the ball hits if it passes within this many metres of the hero
-      damage: 22, // of the hero's 100 health
+      damage: 28, // of the hero's 100 health
       reloadSpeed: 0.8, // playback speed of his reloading (the animation is 3.3 s long)
     },
   },
