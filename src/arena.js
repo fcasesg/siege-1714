@@ -219,6 +219,18 @@ export async function createArena(scene) {
     }
   }
 
+  // The two back corners of the square, where the side row meets the back row: the
+  // house models do not meet cleanly there and leave a crack the camera could slip
+  // into, with sky showing through. A stone pier fills each corner and is solid.
+  const pierStone = surfaceMaterial(surf.wall, { color: 0xd8ccb4, repeat: [0.33, 0.33] });
+  for (const side of [-1, 1]) {
+    const pier = 2.2;
+    const inset = 0.7;
+    const block = add(boxGeometry(pier, a.houseHeight - 1, pier), pierStone,
+      side * (a.width / 2 - inset), (a.houseHeight - 1) / 2, backZ - inset);
+    makeSolid(block);
+  }
+
   // A house closes the far end of the street, so it does not open onto empty sky.
   // Three of them side by side at their natural width, so none is stretched and
   // no sky shows past their edges from anywhere in the square.
