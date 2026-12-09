@@ -300,11 +300,8 @@ export async function createArena(scene) {
     const b = front(pileA, pileB);
     const minZ = b.min.z + a.barricadeInset;
     colliders.push({ minX: -street / 2, maxX: passage.minX, minZ, maxZ: b.max.z, low: true });
-    // He can go through the gap and down the whole street behind, to the houses at its
-    // end. Only the openings of the lane across are closed to him, so he stays in the street.
-    for (const side of [-1, 1]) {
-      colliders.push({ minX: side > 0 ? street / 2 : -street / 2 - 1, maxX: side > 0 ? street / 2 + 1 : -street / 2, minZ: crossZ - 0.5, maxZ: crossZ + lane + 0.5, heroOnly: true });
-    }
+    // He can go through the gap and explore the streets behind; the edges of the quarter
+    // are closed further down (see 'The edges of the quarter').
   }
 
   // A second barricade across the mouth of the street to Santa Maria.
@@ -430,6 +427,15 @@ export async function createArena(scene) {
     const south = b.max.z + a.churchLane;
     run(b.min.x - 8, behind, (x, n, len) => house(x, north, 0, n, len));
     run(b.min.x - 8, behind, (x, n, len) => house(x, south, Math.PI, n, len));
+    // The church is solid (its plan, roughly), and the far ends of its streets are closed.
+    colliders.push({ minX: b.min.x + 1, maxX: b.max.x - 0.5, minZ: b.min.z + 1, maxZ: b.max.z - 1 });
+    colliders.push({ minX: b.min.x - 12, maxX: b.min.x - 7, minZ: north - 10, maxZ: south + 10, heroOnly: true });
+  }
+  // The edges of the quarter: where the lanes behind the side rows reach the city wall,
+  // an unseen line stops the hero (not the soldiers), so he cannot wander out of the town.
+  for (const side of [-1, 1]) {
+    const inner = a.width / 2, outer = sideFar + deepest + 2;
+    colliders.push({ minX: side > 0 ? inner : -outer, maxX: side > 0 ? outer : -inner, minZ: wallZ - 3, maxZ: sideStart + 0.3, heroOnly: true });
   }
 
   // Beyond the wall: trampled, churned mud, and the besiegers' battery facing the breach.
