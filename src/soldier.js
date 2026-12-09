@@ -186,6 +186,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       soldier.wasInLine = false;
       soldier.route = route.map((p) => p.clone());
       soldier.pursuer = false;
+      soldier.marksman = Math.random() < config.soldier.marksmen;
       soldier.sentry = sentry;
       soldier.blocked = 0;
       soldier.detour = 0;
@@ -548,7 +549,10 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       // He shoots when the hero is too far off to charge, or when he is close but behind
       // cover: then the musket ball goes over it, unless the hero is crouched right behind.
       // Beyond a musket's real reach he does not stand and shoot: he comes after the hero.
-      if (heroAlive && distance < c.shot.farthest && (distance > c.shot.range || (behindCover && soldier.loaded)) && !wallBetween()) {
+      // Only the marksmen stand and shoot; the rest of the Bourbons (and the hunters) keep
+      // coming with the bayonet, so the breach does not fill up with men standing still.
+      const shooter = side !== 'bourbon' || soldier.sentry || (soldier.marksman && !soldier.pursuer);
+      if (shooter && heroAlive && distance < c.shot.farthest && (distance > c.shot.range || (behindCover && soldier.loaded)) && !wallBetween()) {
         // Too far to charge: shoot if the musket is loaded, otherwise load it.
         if (Math.abs(diff) > 0.5) {
           face(4);

@@ -321,6 +321,7 @@ export const config = {
     rest: [0.3, 0.9], // shortest and longest pause before he attacks again
     thrust: 0.45, // how far he drives the musket forward through his hands in the lunge, in metres
     // His musket shot, used when the hero is too far off to charge.
+    marksmen: 0.3, // share of Bourbons who stop at range to shoot; the rest charge with the bayonet
     shot: {
       farthest: 30, // beyond this many metres he does not shoot but comes after the hero
       range: 9, // he fires only when the hero is further away than this
