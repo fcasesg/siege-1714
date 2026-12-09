@@ -387,16 +387,26 @@ export async function createArena(scene) {
   placeModel('gabions', 2.9, wallZ + 17.3, 3.4, { turn: 0.12 });
   placeModel('cannon', 4.7, wallZ + 19.6, 2.8, { turn: -Math.PI / 2 }); // muzzle towards the breach
 
-  // Santa Maria del Mar closes the street that opens off the left of the square: the
-  // owner's model, its west front with the two towers facing straight down the street.
-  // Its body runs on away from the square, and it shows above the roofs too.
+  // Santa Maria del Mar, as in the Born: the street off the left of the square comes out
+  // into the church's own square, with its west front (the two towers) facing down the
+  // street, and a street running along each side of it, lined with houses facing the church.
   {
     const mid = (churchStreet.from + churchStreet.to) / 2;
-    const facadeX = -(sideFar + deepest + a.churchGap);
-    const church = placeModel('santa_maria_del_mar', facadeX - a.churchHalfLength, mid, config.arena.churchSize, { turn: a.churchTurn, solid: false });
+    const behind = -(sideFar + deepest); // the backs of the row behind the left side row
+    const church = placeModel('santa_maria_del_mar', 0, mid, a.churchSize, { turn: a.churchTurn, solid: false });
+    let b = new THREE.Box3().setFromObject(church);
+    church.position.x += behind - a.churchSquare - b.max.x; // its front, a square's depth beyond the houses
+    church.updateWorldMatrix(true, true);
+    b = new THREE.Box3().setFromObject(church);
     church.traverse((o) => {
       if (o.isMesh) o.castShadow = false;
     });
+    // The streets either side: houses facing the church across them, from the end of the
+    // church back to the houses that close its square on the town side.
+    const north = b.min.z - a.churchLane;
+    const south = b.max.z + a.churchLane;
+    run(b.min.x - 8, behind, (x, n, len) => house(x, north, 0, n, len));
+    run(b.min.x - 8, behind, (x, n, len) => house(x, south, Math.PI, n, len));
   }
 
   // Beyond the wall: trampled, churned mud, and the besiegers' battery facing the breach.

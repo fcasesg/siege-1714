@@ -8,7 +8,7 @@ export const config = {
   world: {
     fogColor: 0x141b26, // cold pre-dawn blue-black
     fogDensity: 0.02, // higher = thicker fog, shorter view distance
-    groundSize: 160,
+    groundSize: 260, // wide enough to reach under Santa Maria and the streets round it
   },
   arena: {
     width: 26, // open ground between the two rows of houses
@@ -22,8 +22,8 @@ export const config = {
     houseHeight: 13, // how tall the house models stand, in metres
     churchSize: 60, // Santa Maria del Mar's longest side, in metres
     churchTurn: 1.59, // turned so its west front (the two towers) faces the square
-    churchHalfLength: 23.9, // from the middle of the model to its west front, in metres
-    churchGap: 3, // the open ground between the last houses and the church front
+    churchSquare: 14, // the open square in front of the church, in metres
+    churchLane: 5, // the width of the streets along its sides
     skyLight: 2.6, // soft cold light from everywhere
     dawnLight: 3.0, // low cold light from beyond the wall; casts the long shadows
   },
