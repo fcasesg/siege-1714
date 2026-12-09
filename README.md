@@ -8,7 +8,7 @@
 
 Barcelona, 1714. The wall has been blown open. Hold the breach against the Bourbon army for as long as you can.
 
-A personal project. I am a product manager, not a game developer: I built it by directing AI coding agents, and made the characters myself with AI tools.
+Built with Claude Code. Characters and weapons made with Meshy.
 
 Play on a laptop or desktop with keyboard and mouse. The first load takes a few seconds.
 
@@ -18,7 +18,7 @@ Play on a laptop or desktop with keyboard and mouse. The first load takes a few 
 
 Barcelona, 1714. La muralla ha caigut. Defensa la bretxa contra l'exèrcit borbònic tant de temps com puguis.
 
-Un projecte personal. Soc product manager, no desenvolupador de videojocs: l'he fet dirigint agents de programació amb IA, i he creat jo mateix els personatges amb eines d'IA.
+Fet amb Claude Code. Personatges i armes creats amb Meshy.
 
 Juga des d'un portàtil o ordinador amb teclat i ratolí. La primera càrrega triga uns segons.
 
@@ -28,7 +28,7 @@ Juga des d'un portàtil o ordinador amb teclat i ratolí. La primera càrrega tr
 
 Barcelona, 1714. La muralla ha caído. Defiende la brecha contra el ejército borbónico tanto tiempo como puedas.
 
-Un proyecto personal. Soy product manager, no desarrollador de videojuegos: lo he hecho dirigiendo agentes de programación con IA, y he creado yo mismo los personajes con herramientas de IA.
+Hecho con Claude Code. Personajes y armas creados con Meshy.
 
 Juega desde un portátil u ordenador con teclado y ratón. La primera carga tarda unos segundos.
 
