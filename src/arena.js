@@ -278,8 +278,16 @@ export async function createArena(scene) {
     const widths = names.map((n) => sizeOf(n).x * scaleFor(n));
     let x = -widths.reduce((sum, w) => sum + w, 0) / 2;
     names.forEach((n, i) => {
-      house(x + widths[i] / 2, far, Math.PI, n, widths[i]);
+      house(x + widths[i] / 2, far, Math.PI, n, widths[i] * 1.06);
       x += widths[i];
+    });
+    // A second row behind, staggered, so a crack between two of them shows another house.
+    const back = ['house_artisan_a', 'house_merchant_b', 'house_artisan_b', 'house_merchant_a'];
+    const bw = back.map((n) => sizeOf(n).x * scaleFor(n));
+    let bx = -bw.reduce((sum, w) => sum + w, 0) / 2 + bw[0] / 3;
+    back.forEach((n, i) => {
+      house(bx + bw[i] / 2, far + deepest + 0.5, Math.PI, n, bw[i] * 1.06);
+      bx += bw[i];
     });
   }
 
@@ -440,8 +448,16 @@ export async function createArena(scene) {
     run(b.min.x - 8, behind, (x, n, len) => house(x, south, Math.PI, n, len));
     // The church is solid (its plan, roughly), and the far ends of its streets are closed.
     colliders.push({ minX: b.min.x + 1, maxX: b.max.x - 0.5, minZ: b.min.z + 1, maxZ: b.max.z - 1 });
+    // The town side of the church square: a row of houses facing the church, with the
+    // street from the main square coming through between them. (Without them, the backs of
+    // the shallower houses behind left a gap you could see out of the town through.)
+    const eastFace = (z, n, len) => house(behind, z, -Math.PI / 2, n, len);
+    run(north, churchStreet.from, eastFace);
+    run(churchStreet.to, south, eastFace);
     // Houses across the far end, behind the church, facing it: the streets end in a house front.
     run(north - deepest, south + deepest, (z, n, len) => house(b.min.x - 8, z, Math.PI / 2, n, len));
+    // ...and a second row behind those, so a crack between two shows another house.
+    run(north - deepest - 4, south + deepest + 4, (z, n, len) => house(b.min.x - 8 - deepest - 0.5, z, Math.PI / 2, n, len));
     spots.push(
       new THREE.Vector3(behind - a.churchSquare / 2, 0, mid + 4), // the church square
       new THREE.Vector3(b.min.x + 6, 0, north + a.churchLane / 2 + 0.5), // the street along its north side

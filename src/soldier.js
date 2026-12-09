@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { config } from './config.js';
-import { loadCharacter, addContactShadow } from './character.js';
+import { loadCharacter, addContactShadow, addLowDetail, setDetail } from './character.js';
 import { loadMusket, holdInBothHands } from './weapons.js';
 import { rayToBox, lineBlocked } from './geometry.js';
 
@@ -31,6 +31,9 @@ function pushOut(position, radius, colliders) {
 
 
 // side: 'bourbon' (the attackers) or 'coronela' (the city's militia, on the hero's side).
+// Where the player's hero is, set by the game each frame: soldiers near him are drawn in full detail.
+export const viewer = new THREE.Vector3();
+
 export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   const group = new THREE.Group();
   group.visible = false; // he waits out of sight until a wave sends him in
@@ -43,6 +46,7 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
   const file = side === 'coronela' ? looks[Math.floor(Math.random() * looks.length)] : 'bourbon_infantryman';
   const character = await loadCharacter(`assets/models/${file}.glb`, { castShadow: false });
   character.model.rotation.y = Math.PI;
+  await addLowDetail(character.model, config.crowd.lightKeep);
   // Some files name an animation with "_inplace" on the end; answer to the plain name too.
   for (const name of Object.keys(character.actions)) {
     const plain = name.replace(/_inplace$/, '');
@@ -228,6 +232,10 @@ export async function createSoldier(scene, { side = 'bourbon' } = {}) {
       const settled = !soldier.alive && soldier.deadFor > 2.5;
       // Far off (more than 22 m from the hero), every other frame is plenty too.
       const far = Math.hypot(hero.position.x - soldier.position.x, hero.position.z - soldier.position.z) > 22;
+      // Full detail only close to the player's hero (the camera follows him); a lighter body beyond.
+      const fromViewer = Math.hypot(viewer.x - soldier.position.x, viewer.z - soldier.position.z);
+      if (fromViewer < config.crowd.fullDetail) setDetail(character.model, true);
+      else if (fromViewer > config.crowd.fullDetail + 1.5) setDetail(character.model, false);
       if ((soldier.inView && !settled && !far) || animWait > (settled ? 0.5 : far && soldier.inView ? 0.03 : 0.045)) {
         character.update(animWait);
         animWait = 0;

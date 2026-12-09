@@ -274,6 +274,11 @@ export const config = {
   },
   // "Desperta ferro!" (awake, iron!), the Almogàvers' battle cry: cut men down fast enough
   // and for a few seconds he is faster and hits harder. Called `fury` in the code.
+  // Crowds: how the many soldiers are kept affordable to draw and to run.
+  crowd: {
+    fullDetail: 9, // soldiers closer than this to the hero (and camera) get the full body
+    lightKeep: 0.1, // the lighter body keeps this share of the vertices
+  },
   // Finding the way through the streets (nav.js).
   nav: {
     refresh: 0.4, // seconds between updates of the way to the hero

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
 
 // Loads an animated character file and gives simple controls for it:
 // play an animation by name, blending smoothly from the previous one.
@@ -262,4 +263,31 @@ export function addContactShadow(scene, character) {
       }
     },
   };
+}
+
+// A lighter body for when a character is not close to the camera: the same skeleton and
+// skin, with about a tenth of the triangles (worked out once per file and shared).
+// `setDetail(model, true)` switches back to the full body.
+const lightBodies = new Map();
+export async function addLowDetail(model, keep) {
+  const meshes = [];
+  model.traverse((o) => {
+    if (o.isSkinnedMesh) meshes.push(o);
+  });
+  for (const o of meshes) {
+    const g = o.geometry;
+    if (!lightBodies.has(g.uuid)) {
+      const count = g.attributes.position.count;
+      lightBodies.set(g.uuid, new SimplifyModifier().modify(g, Math.floor(count * (1 - keep))));
+    }
+    o.userData.full = g;
+    o.userData.light = await lightBodies.get(g.uuid);
+  }
+  model.userData.detailMeshes = meshes;
+  model.userData.detail = true;
+}
+export function setDetail(model, full) {
+  if (model.userData.detail === full || !model.userData.detailMeshes) return;
+  model.userData.detail = full;
+  for (const o of model.userData.detailMeshes) o.geometry = full ? o.userData.full : o.userData.light;
 }

@@ -14,6 +14,7 @@ import { loadModel } from './models.js';
 import { createMusic } from './music.js';
 import { createPickupFx } from './pickupfx.js';
 import { createNav } from './nav.js';
+import { viewer } from './soldier.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, config.render.maxPixelRatio));
@@ -395,6 +396,7 @@ function step() {
   }
   hero.update(fightDt, input, rig.yaw, arena.colliders, enemies, allies.soldiers);
   toHero.update(dt, hero.position.x, hero.position.z);
+  viewer.copy(hero.position);
   waves.update(fightDt, hero, rig.camera);
   for (const e of enemies) e.update(fightDt, hero, arena.colliders);
   for (const e of waves.sentries) e.update(fightDt, hero, arena.colliders);
